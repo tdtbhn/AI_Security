@@ -20,9 +20,6 @@ namespace iotguard {
 constexpr int kNumPcapFeatures = 16;  // nhánh A
 constexpr int kNumCtFeatures = 4;     // nhánh B
 
-extern const char* const kPcapFeatureNames[kNumPcapFeatures];
-extern const char* const kCtFeatureNames[kNumCtFeatures];
-
 // Các bộ đếm thô của một thiết bị trong một giây (chỉ traffic phạm vi "ext").
 struct SecondCounters {
     uint32_t pkts_out = 0;
@@ -64,7 +61,6 @@ struct ExtractorConfig {
     double flow_timeout = 30.0;      // FLOW_TIMEOUT trong notebook: khoảng lặng > 30 s thì tính là luồng mới
     double flow_state_ttl = 600.0;   // quên trạng thái một luồng sau chừng này giây im lặng (giới hạn bộ nhớ)
     int64_t device_idle_evict = 3600;// thiết bị im lặng quá lâu thì ngừng theo dõi
-    bool ct_from_packets = true;     // false: nhánh conntrack lấy từ /proc/net/nf_conntrack (xem conntrack.h)
 };
 
 class FeatureExtractor {

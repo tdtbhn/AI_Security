@@ -5,13 +5,6 @@
 
 namespace iotguard {
 
-const char* const kPcapFeatureNames[kNumPcapFeatures] = {
-    "pkts_out", "bytes_out", "pkts_in", "avg_size_out", "syn_out", "syn_share", "rst_share", "synack_per_syn",
-    "icmp_echo_out", "echo_share", "reply_per_echo", "udp_out", "udp_reply_ratio", "top1_share", "n_dst_ip",
-    "newflow_share"};
-const char* const kCtFeatureNames[kNumCtFeatures] = {"ct_unrep_pps", "ct_unrep_flows", "ct_top1_share",
-                                                     "ct_new_flows"};
-
 void compute_features(const SecondCounters& c, float pcap[kNumPcapFeatures], float ct[kNumCtFeatures]) {
     // Mẫu số max(·, 1) chứ không phải +1, giống notebook feature_extraction.
     const double p = std::max<double>(c.pkts_out, 1.0);
@@ -115,7 +108,7 @@ void FeatureExtractor::count_out(Device& d, const PacketInfo& p) {
     f.last_out = p.ts;
     f.last_seen = p.ts;
 
-    if (p.proto == 17 && cfg_.ct_from_packets) {
+    if (p.proto == 17) {
         // ct_udp_from_pcap(): gói UDP đi ra khi luồng chưa có gói chiều ngược lại = [UNREPLIED]
         if (is_new) c.ct_udp_new_flows += 1;
         if (!f.replied) {
@@ -154,10 +147,8 @@ void FeatureExtractor::close_second(int64_t sec, const EmitFn& emit) {
             SecondCounters& c = d.cur;
             c.n_dst_ip = static_cast<uint32_t>(d.dst_pkts.size());
             for (const auto& kv : d.dst_pkts) c.top1_dst_pkts = std::max(c.top1_dst_pkts, kv.second);
-            if (cfg_.ct_from_packets) {
-                c.ct_udp_unrep_flows = static_cast<uint32_t>(d.unrep.size());
-                for (const auto& kv : d.unrep) c.ct_udp_top1_pkts = std::max(c.ct_udp_top1_pkts, kv.second);
-            }
+            c.ct_udp_unrep_flows = static_cast<uint32_t>(d.unrep.size());
+            for (const auto& kv : d.unrep) c.ct_udp_top1_pkts = std::max(c.ct_udp_top1_pkts, kv.second);
             rows_.push_back(DeviceSecond{d.mac, sec, c});
             c = SecondCounters{};
             d.dst_pkts.clear();

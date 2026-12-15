@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <cstdlib>
 #include <cstring>
-#include <fstream>
 #include <sstream>
 
 #include "types.h"
@@ -13,12 +12,6 @@ namespace iotguard {
 bool ConntrackPoller::is_local(uint32_t ip) const {
     const uint32_t first = ip >> 24;
     return (ip & lan_mask_) == lan_net_ || (first >= 224 && first <= 239) || first == 255 || first == 127;
-}
-
-std::unordered_map<uint32_t, CtCounters> ConntrackPoller::poll_file(const std::string& path) {
-    std::ifstream in(path);
-    if (!in) return {};
-    return poll_stream(in);
 }
 
 // Một dòng /proc/net/nf_conntrack (cũng là định dạng conntrack_*.txt trong dataset):
@@ -75,21 +68,6 @@ std::unordered_map<uint32_t, CtCounters> ConntrackPoller::poll_stream(std::istre
     // Luồng đã hết hạn trong kernel thì xóa khỏi bảng của ta
     for (auto it = flows_.begin(); it != flows_.end();)
         it = it->second.generation != generation_ ? flows_.erase(it) : std::next(it);
-    return out;
-}
-
-std::unordered_map<uint32_t, std::string> read_arp_table(const std::string& path) {
-    std::unordered_map<uint32_t, std::string> out;
-    std::ifstream in(path);
-    std::string line;
-    std::getline(in, line);  // dòng tiêu đề
-    while (std::getline(in, line)) {
-        std::istringstream ss(line);
-        std::string ip, hw_type, flags, mac;
-        if (!(ss >> ip >> hw_type >> flags >> mac)) continue;
-        uint32_t a;
-        if (parse_ipv4(ip, a) && mac != "00:00:00:00:00:00") out[a] = mac;
-    }
     return out;
 }
 

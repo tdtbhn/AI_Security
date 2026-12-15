@@ -5,6 +5,7 @@
 #include <cstring>
 
 #include "tensorflow/lite/interpreter.h"
+#include "tensorflow/lite/logger.h"
 #include "tensorflow/lite/kernels/register.h"
 #include "tensorflow/lite/model.h"
 
@@ -68,6 +69,7 @@ std::unique_ptr<TfliteModel> TfliteModel::load(const std::string& path, const Mo
         if (error) *error = msg;
         return nullptr;
     };
+    tflite::LoggerOptions::SetMinimumLogSeverity(tflite::TFLITE_LOG_WARNING);
     std::unique_ptr<TfliteModel> m(new TfliteModel());
     m->impl_ = std::make_unique<Impl>();
     Impl& im = *m->impl_;

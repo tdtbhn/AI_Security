@@ -29,12 +29,9 @@ class ConntrackPoller {
 public:
     ConntrackPoller(uint32_t lan_net, uint32_t lan_mask) : lan_net_(lan_net), lan_mask_(lan_mask) {}
 
-    // Đọc file (thường là /proc/net/nf_conntrack). Trả về bộ đếm theo IP nguồn trong LAN cho
-    // khoảng thời gian từ lần đọc trước. Lần đọc đầu chỉ ghi nhận mốc và trả về rỗng.
-    std::unordered_map<uint32_t, CtCounters> poll_file(const std::string& path);
+    // Đọc một bản chụp bảng conntrack. Trả về bộ đếm theo IP nguồn trong LAN cho khoảng thời gian
+    // từ bản chụp trước. Bản chụp đầu chỉ ghi nhận mốc và trả về rỗng.
     std::unordered_map<uint32_t, CtCounters> poll_stream(std::istream& in);
-
-    size_t num_flows() const { return flows_.size(); }
 
 private:
     struct Key {
@@ -61,8 +58,5 @@ private:
     std::unordered_map<Key, Entry, KeyHash> flows_;
     uint64_t generation_ = 0;
 };
-
-// Bảng ARP của kernel (/proc/net/arp): IP -> MAC, để gán luồng conntrack cho thiết bị.
-std::unordered_map<uint32_t, std::string> read_arp_table(const std::string& path);
 
 }  // namespace iotguard
