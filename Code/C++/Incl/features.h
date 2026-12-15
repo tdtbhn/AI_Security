@@ -1,0 +1,139 @@
+// Bộ đếm theo (thiết bị, giây) và 20 đặc trưng của mô hình.
+//
+// Chép đúng logic của hai notebook:
+//   data_processing.ipynb    clean_packets, count_per_second, ct_udp_from_pcap
+//   feature_extraction.ipynb make_features, make_ct_features
+// Khác biệt duy nhất: ở đây mọi thứ được tính theo dòng thời gian (chỉ nhìn quá khứ),
+// còn notebook tính trên cả phiên. Kết quả trùng nhau, vì các bộ đếm chỉ phụ thuộc quá khứ.
+#pragma once
+
+#include <cstdint>
+#include <functional>
+#include <unordered_map>
+#include <unordered_set>
+#include <vector>
+
+#include "types.h"
+
+namespace iotguard {
+
+constexpr int kNumPcapFeatures = 16;  // nhánh A
+constexpr int kNumCtFeatures = 4;     // nhánh B
+
+extern const char* const kPcapFeatureNames[kNumPcapFeatures];
+extern const char* const kCtFeatureNames[kNumCtFeatures];
+
+// Các bộ đếm thô của một thiết bị trong một giây (chỉ traffic phạm vi "ext").
+struct SecondCounters {
+    uint32_t pkts_out = 0;
+    uint64_t bytes_out = 0;
+    uint32_t syn_out = 0;
+    uint32_t rst_out = 0;
+    uint32_t icmp_echo_out = 0;
+    uint32_t udp_out = 0;
+    uint32_t new_flows_out = 0;
+    uint32_t n_dst_ip = 0;
+    uint32_t top1_dst_pkts = 0;
+    uint32_t pkts_in = 0;
+    uint32_t synack_in = 0;
+    uint32_t icmp_reply_in = 0;
+    uint32_t udp_in = 0;
+    // Nhánh conntrack (UDP chưa có trả lời)
+    uint32_t ct_udp_unrep_pkts = 0;
+    uint32_t ct_udp_unrep_flows = 0;
+    uint32_t ct_udp_top1_pkts = 0;
+    uint32_t ct_udp_new_flows = 0;
+};
+
+// make_features + make_ct_features cho một giây.
+void compute_features(const SecondCounters& c, float pcap[kNumPcapFeatures], float ct[kNumCtFeatures]);
+
+struct DeviceSecond {
+    Mac mac{};
+    int64_t sec = 0;
+    SecondCounters c;
+};
+
+struct ExtractorConfig {
+    uint32_t lan_net = 0xC0A80100;   // 192.168.1.0
+    uint32_t lan_mask = 0xFFFFFF00;  // /24
+    uint32_t router_ip = 0xC0A80101; // 192.168.1.1
+    bool drop_router_ssh = true;     // bỏ phiên SSH vào router (traffic quản trị)
+    std::vector<Mac> not_device;     // MAC không bao giờ coi là thiết bị: router, máy điều khiển...
+    std::vector<Mac> drop_mac;       // bỏ hẳn mọi gói tới/từ các MAC này
+    double flow_timeout = 30.0;      // FLOW_TIMEOUT trong notebook: khoảng lặng > 30 s thì tính là luồng mới
+    double flow_state_ttl = 600.0;   // quên trạng thái một luồng sau chừng này giây im lặng (giới hạn bộ nhớ)
+    int64_t device_idle_evict = 3600;// thiết bị im lặng quá lâu thì ngừng theo dõi
+    bool ct_from_packets = true;     // false: nhánh conntrack lấy từ /proc/net/nf_conntrack (xem conntrack.h)
+};
+
+class FeatureExtractor {
+public:
+    // Được gọi mỗi khi một giây kết thúc, với một dòng cho MỖI thiết bị đang theo dõi
+    // (kể cả thiết bị không có gói nào trong giây đó: bộ đếm bằng 0, giống notebook điền 0).
+    using EmitFn = std::function<void(int64_t sec, const std::vector<DeviceSecond>& rows)>;
+
+    explicit FeatureExtractor(ExtractorConfig cfg);
+
+    // Gói phải đến theo thứ tự thời gian (gói trễ vài mili giây được cộng vào giây đang mở).
+    void on_packet(const PacketInfo& pkt, const EmitFn& emit);
+    // Đóng mọi giây < sec. Gọi định kỳ khi chạy trực tiếp, để giây vẫn đóng dù không có gói.
+    void advance_to(int64_t sec, const EmitFn& emit);
+    // Đóng giây đang mở (cuối file pcap).
+    void flush(const EmitFn& emit);
+    // Bắt đầu theo dõi một thiết bị dù chưa thấy gói (ví dụ chỉ thấy nó trong conntrack).
+    void touch_device(const Mac& mac, int64_t sec);
+
+    // IP LAN -> MAC học được từ gói đi ra; dùng để gán dòng conntrack cho thiết bị.
+    const std::unordered_map<uint32_t, Mac>& ip_to_mac() const { return ip_to_mac_; }
+    size_t num_devices() const { return devices_.size(); }
+    int64_t current_sec() const { return cur_sec_; }
+
+private:
+    struct FlowKey {
+        uint32_t peer_ip;
+        int32_t sport;  // cổng phía thiết bị
+        int32_t dport;  // cổng phía ngoài
+        uint8_t proto;
+        bool operator==(const FlowKey& o) const {
+            return peer_ip == o.peer_ip && sport == o.sport && dport == o.dport && proto == o.proto;
+        }
+    };
+    struct FlowKeyHash {
+        size_t operator()(const FlowKey& k) const {
+            uint64_t h = (uint64_t(k.peer_ip) << 32) ^ (uint64_t(uint16_t(k.sport)) << 16) ^ uint16_t(k.dport);
+            h ^= uint64_t(k.proto) << 56;
+            h ^= (uint64_t(k.sport < 0) << 60) ^ (uint64_t(k.dport < 0) << 61);
+            return std::hash<uint64_t>()(h * 0x9E3779B97F4A7C15ull);
+        }
+    };
+    struct FlowState {
+        double last_out = -1.0;   // thời điểm gói đi ra gần nhất (để tính luồng mới)
+        double last_seen = 0.0;   // để xóa trạng thái cũ
+        bool replied = false;     // UDP: đã có gói chiều ngược lại (giống trạng thái conntrack)
+    };
+    struct Device {
+        Mac mac{};
+        int64_t first_sec = 0;
+        int64_t last_seen_sec = 0;
+        SecondCounters cur;
+        std::unordered_map<uint32_t, uint32_t> dst_pkts;         // gói tới từng IP đích trong giây
+        std::unordered_map<FlowKey, uint32_t, FlowKeyHash> unrep; // gói UDP chưa trả lời theo luồng, trong giây
+        std::unordered_map<FlowKey, FlowState, FlowKeyHash> flows;
+    };
+
+    bool is_local(uint32_t ip) const;
+    Device& device(const Mac& mac, int64_t sec);
+    void close_second(int64_t sec, const EmitFn& emit);
+    void count_out(Device& d, const PacketInfo& p);
+    void count_in(Device& d, const PacketInfo& p);
+
+    ExtractorConfig cfg_;
+    std::unordered_set<uint64_t> not_device_, drop_mac_;
+    std::unordered_map<uint64_t, Device> devices_;
+    std::unordered_map<uint32_t, Mac> ip_to_mac_;
+    int64_t cur_sec_ = INT64_MIN;
+    std::vector<DeviceSecond> rows_;
+};
+
+}  // namespace iotguard

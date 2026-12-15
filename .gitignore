@@ -1,0 +1,20 @@
+# ---- Dữ liệu, kết quả build, thư viện bên thứ 3: không push ----
+# Data/ ở mọi cấp: Data/ (dataset gốc + kết quả xử lý, ~1,5 GB) và Code/C++/Data/ (dữ liệu kiểm thử, 91 MB)
+Data/
+# Kết quả build C++ (~1,5 GB), kể cả build-openwrt/ khi cross-compile
+build/
+build-*/
+# Mã nguồn TensorFlow v2.20.0 (~1,7 GB); lấy lại bằng lệnh git clone trong Code/C++/README.md
+thirdparty/
+
+# ---- Python / Jupyter ----
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# ---- Editor / hệ điều hành ----
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
