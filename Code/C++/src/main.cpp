@@ -1,15 +1,16 @@
-// iot_guard: phát hiện thiết bị IoT trong LAN đang flood ra ngoài (SYN / ICMP / UDP).
+// iot_guard: phát hiện thiết bị IoT trong LAN đang flood ra ngoài (SYN / ICMP / UDP) hoặc quét mạng LAN.
 //
 // Đầu vào là file lấy từ router: pcap (tcpdump) và log conntrack (định dạng trong ct_log.h).
 //   iot_guard --model Model/holdout_int8.tflite --pcap capture/ --ct-log ct/ --follow
 //             --not-device <MAC router> --drop-mac <MAC máy điều khiển>
 //
-// Mỗi giây: đếm gói theo thiết bị -> 20 đặc trưng -> cửa sổ 10 s / 30 s -> TFLite -> luật k giây.
+// Mỗi giây: đếm gói theo thiết bị -> 27 đặc trưng -> cửa sổ 10 s / 30 s -> TFLite -> luật k giây và min_pps.
 // Việc xử lý chạy trên 5 luồng pthread (pipeline.h); luồng chính chỉ chờ Ctrl+C và in thống kê.
 //
 // stdout: mỗi dòng một sự kiện cảnh báo
 //   2026-12-14T03:48:29Z BAT c4:2c:7b:14:3e:15 udp p=0.996
 //   2026-12-14T03:52:10Z TAT c4:2c:7b:14:3e:15
+// Đang cảnh báo mà đổi loại (ví dụ scan sang syn): thêm một dòng BAT với loại mới, không có TAT ở giữa.
 // stderr: dòng khởi động, thống kê định kỳ (--stats), tổng kết và cảnh báo về dữ liệu đầu vào.
 #include <pthread.h>
 #include <signal.h>
@@ -47,6 +48,8 @@ void usage() {
         "  --ct-timeout S        follow: chờ conntrack của một giây tối đa S giây (mặc định 3)\n"
         "  --stats S             follow: in thống kê mỗi S giây (mặc định 0 = tắt)\n"
         "  --k N                 số giây tấn công liên tiếp để bật cảnh báo (mặc định 3)\n"
+        "  --min-pps N           chỉ bật cảnh báo khi flood từ N gói/giây trở lên (mặc định 10, 0 = tắt);\n"
+        "                        không áp dụng cho scan\n"
         "  --lan CIDR            mạng LAN (mặc định 192.168.1.0/24)\n"
         "  --router-ip IP        IP router (mặc định 192.168.1.1)\n"
         "  --not-device MAC      MAC không phải thiết bị: router, máy điều khiển... (lặp lại được)\n"
@@ -78,6 +81,7 @@ bool parse_args(int argc, char** argv, Options& o) {
         else if (a == "--ct-timeout") { if (!next()) return false; o.pl.ct_timeout = std::atof(v.c_str()); }
         else if (a == "--stats") { if (!next()) return false; o.stats_every = std::atof(v.c_str()); }
         else if (a == "--k") { if (!next()) return false; o.pl.det.alarm_k = std::atoi(v.c_str()); }
+        else if (a == "--min-pps") { if (!next()) return false; o.pl.det.min_pps = std::atof(v.c_str()); }
         else if (a == "--lan") { if (!next() || !parse_cidr(v, ex.lan_net, ex.lan_mask)) return false; }
         else if (a == "--router-ip") { if (!next() || !parse_ipv4(v, ex.router_ip)) return false; }
         else if (a == "--not-device") { if (!next() || !parse_mac(v, mac)) return false; ex.not_device.push_back(mac); }
@@ -136,7 +140,11 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "%s\n", err.c_str());
         return 1;
     }
-    if (model->F() != kNumPcapFeatures || model->F_ct() != kNumCtFeatures || model->num_classes() != kNumClasses) {
+    // v3: 20 đặc trưng pcap, 5 lớp. Mô hình v1/v2 (16 đặc trưng, 4 lớp, không có scan) vẫn chạy được.
+    const bool v3 = model->F() == kNumPcapFeatures && model->num_classes() == kNumClasses;
+    const bool v2 = model->F() == kNumPcapFeaturesV2 && model->num_classes() == kNumClassesV2;
+    const bool ct_ok = model->F_ct() == kNumCtFeatures || (v2 && model->F_ct() == kNumCtFeaturesV1);
+    if (!(v3 || v2) || !ct_ok) {
         std::fprintf(stderr, "%s: số đặc trưng/lớp không khớp chương trình\n", o.model.c_str());
         return 1;
     }

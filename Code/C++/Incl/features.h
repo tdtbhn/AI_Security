@@ -1,8 +1,10 @@
-// Bộ đếm theo (thiết bị, giây) và 20 đặc trưng của mô hình.
+// Bộ đếm theo (thiết bị, giây) và 27 đặc trưng của mô hình.
 //
-// Chép đúng logic của hai notebook:
+// Chép đúng logic của các notebook và module trong Code/NoteBook:
 //   data_processing.ipynb    clean_packets, count_per_second, ct_udp_from_pcap
-//   feature_extraction.ipynb make_features, make_ct_features
+//   feature_extraction.ipynb make_features
+//   conntrack_features.py    make_ct_features, udp_twoway_from_pcap
+//   lan_features.py          lan_counters, make_lan_features
 // Khác biệt duy nhất: ở đây mọi thứ được tính theo dòng thời gian (chỉ nhìn quá khứ),
 // còn notebook tính trên cả phiên. Kết quả trùng nhau, vì các bộ đếm chỉ phụ thuộc quá khứ.
 #pragma once
@@ -13,14 +15,18 @@
 #include <unordered_set>
 #include <vector>
 
+#include "flow_window.h"
 #include "types.h"
 
 namespace iotguard {
 
-constexpr int kNumPcapFeatures = 16;  // nhánh A
-constexpr int kNumCtFeatures = 4;     // nhánh B
+constexpr int kNumPcapFeatures = 20;  // nhánh A: 16 đặc trưng ra ngoài + 4 đặc trưng LAN
+constexpr int kNumCtFeatures = 7;     // nhánh B
+// Mô hình cũ nhận ít đặc trưng hơn, luôn là các cột đầu
+constexpr int kNumPcapFeaturesV2 = 16;  // không có đặc trưng LAN
+constexpr int kNumCtFeaturesV1 = 4;     // chỉ UDP chưa có trả lời
 
-// Các bộ đếm thô của một thiết bị trong một giây (chỉ traffic phạm vi "ext").
+// Các bộ đếm thô của một thiết bị trong một giây. Trừ nhóm lan_*, chỉ tính traffic phạm vi "ext".
 struct SecondCounters {
     uint32_t pkts_out = 0;
     uint64_t bytes_out = 0;
@@ -40,9 +46,17 @@ struct SecondCounters {
     uint32_t ct_udp_unrep_flows = 0;
     uint32_t ct_udp_top1_pkts = 0;
     uint32_t ct_udp_new_flows = 0;
+    // Nhánh conntrack (mọi luồng UDP, hai chiều)
+    uint32_t ct_udp_oneway_pkts = 0;
+    uint32_t ct_udp_out_pkts = 0;
+    uint32_t ct_udp_in_pkts = 0;
+    // Traffic trong LAN, để nhận ra quét mạng: số thứ khác nhau trong 60 giây gần nhất, kể cả giây này
+    uint32_t lan_targets_60 = 0;  // (IP, giao thức, cổng) mà thiết bị gửi SYN hoặc UDP tới
+    uint32_t lan_refused_60 = 0;  // đích trong số đó đã từ chối: TCP RST hoặc ICMP unreachable
+    uint32_t lan_arp_60 = 0;      // IP mà thiết bị hỏi bằng ARP
 };
 
-// make_features + make_ct_features cho một giây.
+// make_features + make_lan_features + make_ct_features cho một giây.
 void compute_features(const SecondCounters& c, float pcap[kNumPcapFeatures], float ct[kNumCtFeatures]);
 
 struct DeviceSecond {
@@ -108,21 +122,36 @@ private:
         double last_seen = 0.0;   // để xóa trạng thái cũ
         bool replied = false;     // UDP: đã có gói chiều ngược lại (giống trạng thái conntrack)
     };
+    static constexpr int64_t kLanMemory = 60;  // MEMORY trong lan_features.py
+    // Một đích trong LAN: IP, giao thức, cổng (cổng -1 thành 0)
+    static uint64_t lan_key(uint32_t ip, uint8_t proto, int32_t port) {
+        return (uint64_t(ip) << 32) | (uint64_t(proto) << 24) | uint32_t(port + 1);
+    }
     struct Device {
         Mac mac{};
-        int64_t first_sec = 0;
+        int64_t first_sec = INT64_MAX;  // giây đầu tiên có gói IPv4; trước đó chỉ nhớ ARP, chưa xuất dòng nào
         int64_t last_seen_sec = 0;
         SecondCounters cur;
         std::unordered_map<uint32_t, uint32_t> dst_pkts;         // gói tới từng IP đích trong giây
         std::unordered_map<FlowKey, uint32_t, FlowKeyHash> unrep; // gói UDP chưa trả lời theo luồng, trong giây
         std::unordered_map<FlowKey, FlowState, FlowKeyHash> flows;
+        // Riêng luồng UDP (không để trong FlowState: SYN flood tạo hàng trăm nghìn luồng TCP)
+        struct UdpSecond { uint32_t out = 0, in = 0; };
+        std::unordered_map<FlowKey, UdpSecond, FlowKeyHash> udp_sec;  // gói ra/vào trong giây
+        std::unordered_map<FlowKey, FlowWindow, FlowKeyHash> udp_win;
+        // Đích trong LAN -> giây gần nhất gõ vào / bị từ chối / hỏi ARP. Mục cũ hơn kLanMemory giây bị xóa.
+        std::unordered_map<uint64_t, int64_t> lan_probed, lan_refused;
+        std::unordered_map<uint32_t, int64_t> lan_arp;
+        std::unordered_set<uint64_t> refused_now;  // đích từ chối trong giây đang mở, chưa xét đã gõ hay chưa
     };
 
     bool is_local(uint32_t ip) const;
+    bool is_lan_host(uint32_t ip) const;
     Device& device(const Mac& mac, int64_t sec);
     void close_second(int64_t sec, const EmitFn& emit);
     void count_out(Device& d, const PacketInfo& p);
     void count_in(Device& d, const PacketInfo& p);
+    static void update_lan(Device& d, int64_t sec);
 
     ExtractorConfig cfg_;
     std::unordered_set<uint64_t> not_device_, drop_mac_;

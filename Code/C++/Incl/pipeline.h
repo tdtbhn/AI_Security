@@ -6,14 +6,14 @@
 //                                      ghép conntrack            TFLite, chỉ luồng        ghi CSV)
 //                                      vào đúng giây)            này dùng interpreter)
 //
-// Thời gian lấy từ timestamp của router có trong dữ liệu (gói pcap, dòng #TS), không dùng đồng hồ
+// Thời gian lấy từ timestamp của router có trong dữ liệu (gói pcap, dòng #BEGIN/#TS), không dùng đồng hồ
 // laptop. Vì vậy phát lại nhanh, giả lập thời gian thực và dữ liệu thật đi cùng một đường code, và
 // khi không có conntrack thì kết quả trùng với notebook (đã đối chiếu từng giây).
 //
 // Ghép conntrack: bản chụp lúc ts_k cho phần tăng từ bản chụp trước (ts_{k-1}); phần tăng được gán
 // cho các giây floor(ts_{k-1}) .. floor(ts_k)-1 (chia đều nếu khoảng dài hơn 1 giây). Giây S được
 // đẩy sang suy luận khi đã có conntrack bao phủ S. Nếu không có (bản chụp mất, conntrack trễ quá
-// ct_timeout giây, hoặc log conntrack đã hết), 4 bộ đếm ct_* lấy từ gói UDP trong pcap như khi phát lại.
+// ct_timeout giây, hoặc log conntrack đã hết), các bộ đếm ct_* lấy từ gói UDP trong pcap như khi phát lại.
 // Khi không follow (phát lại file đã ghi xong), giây chỉ được đóng khi đã có conntrack hoặc log conntrack
 // đã hết, nên kết quả không phụ thuộc tốc độ tương đối giữa các luồng.
 #pragma once

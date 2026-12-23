@@ -38,6 +38,12 @@ bool parse_ethernet_frame(const uint8_t* data, uint32_t caplen, uint32_t wirelen
         ethertype = be16(p + 2);
         p += 4;
     }
+    if (ethertype == 0x0806) {  // ARP cho IPv4 trên Ethernet, opcode 1 = hỏi "IP này là của ai"
+        if (end - p < 28 || be16(p + 2) != 0x0800 || p[4] != 6 || p[5] != 4 || be16(p + 6) != 1) return false;
+        out.arp_request = true;
+        out.ip_dst = be32(p + 24);
+        return true;
+    }
     if (ethertype != 0x0800) return false;
 
     // Header IPv4

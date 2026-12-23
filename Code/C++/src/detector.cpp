@@ -7,15 +7,21 @@
 namespace iotguard
 {
 
-    const char *const kClassNames[kNumClasses] = {"normal", "syn", "icmp", "udp"};
+    const char *const kClassNames[kNumClasses] = {"normal", "syn", "icmp", "udp", "scan"};
 
     Detector::Detector(TfliteModel &model, DetectorConfig cfg)
         : model_(model), cfg_(cfg), L_(std::max(model.T(), model.T_ct())) {}
 
+    // Chép các cột đầu mà mô hình nhận (mô hình cũ nhận ít đặc trưng hơn) của `rows` giây cuối.
+    static void append_window(std::vector<float> &batch, const std::vector<float> &hist, int rows, int cols, int used)
+    {
+        for (auto row = hist.end() - size_t(rows) * cols; row != hist.end(); row += cols)
+            batch.insert(batch.end(), row, row + used);
+    }
+
     const std::vector<Prediction> &Detector::process_second(int64_t sec, const std::vector<DeviceSecond> &rows)
     {
         const int F = kNumPcapFeatures, Fc = kNumCtFeatures;
-        const int T = model_.T(), Tc = model_.T_ct();
         out_.clear();
         batch_hist_.clear();
         batch_pcap_.clear();
@@ -32,20 +38,21 @@ namespace iotguard
             if (r.sec != h.last_sec + 1)
             { // có khoảng trống: bắt đầu lại, giống "không vắt cửa sổ qua khoảng trống"
                 h.filled = 0;
-                h.run = 0;
-                h.alarm = false;
+                h.run = h.cls = h.cls_run = h.alarm_cls = 0;
             }
             h.last_sec = r.sec;
             // Dịch bộ đệm lên một giây rồi ghi giây mới vào dòng cuối
             std::memmove(h.pcap.data(), h.pcap.data() + F, sizeof(float) * F * (L_ - 1));
             std::memmove(h.ct.data(), h.ct.data() + Fc, sizeof(float) * Fc * (L_ - 1));
             compute_features(r.c, h.pcap.data() + size_t(L_ - 1) * F, h.ct.data() + size_t(L_ - 1) * Fc);
+            // Cùng thứ tự với kClassNames; UDP lấy từ conntrack vì router có thể offload luồng khỏi pcap
+            h.flood[size_t(r.sec % kRateSeconds)] = {0, r.c.syn_out, r.c.icmp_echo_out, r.c.ct_udp_oneway_pkts, 0};
             h.filled = std::min(h.filled + 1, L_);
             if (h.filled < L_)
                 continue;
 
-            batch_pcap_.insert(batch_pcap_.end(), h.pcap.end() - size_t(T) * F, h.pcap.end());
-            batch_ct_.insert(batch_ct_.end(), h.ct.end() - size_t(Tc) * Fc, h.ct.end());
+            append_window(batch_pcap_, h.pcap, model_.T(), F, model_.F());
+            append_window(batch_ct_, h.ct, model_.T_ct(), Fc, model_.F_ct());
             batch_hist_.push_back(&h);
             Prediction p;
             p.mac = r.mac;
@@ -79,12 +86,26 @@ namespace iotguard
                 p.prob[k] = pr[k];
             p.cls = int(std::max_element(p.prob.begin(), p.prob.end()) - p.prob.begin());
             h.run = p.cls != 0 ? h.run + 1 : 0;
-            const bool was = h.alarm;
-            h.alarm = h.run >= cfg_.alarm_k;
+            h.cls_run = p.cls == h.cls ? h.cls_run + 1 : 1;
+            h.cls = p.cls;
+            for (const auto &s : h.flood)
+                p.pps += double(s[p.cls]) / kRateSeconds;
+
+            const int was = h.alarm_cls;
+            const bool steady = h.cls_run >= cfg_.alarm_k;
+            bool fire = p.cls != 0 && p.cls != was && h.run >= cfg_.alarm_k;
+            if (p.cls == kScan)
+                fire = fire && steady;
+            else
+                fire = fire && p.pps >= cfg_.min_pps && (was == 0 || steady); // đổi loại: cần đủ k giây cùng lớp
+            if (p.cls == 0)
+                h.alarm_cls = 0;
+            else if (fire)
+                h.alarm_cls = p.cls;
             p.run = h.run;
-            p.alarm = h.alarm;
-            p.alarm_start = h.alarm && !was;
-            p.alarm_end = was && !h.alarm;
+            p.alarm = h.alarm_cls != 0;
+            p.alarm_start = p.alarm && h.alarm_cls != was;
+            p.alarm_end = was != 0 && !p.alarm;
         }
         return out_;
     }

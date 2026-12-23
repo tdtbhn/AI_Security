@@ -1,9 +1,14 @@
 {
+  "version": "v3",
+  "source": "Code/NoteBook/cnn_lstm_train.py --arch tcn --split holdout --seed 44",
+  "best_epoch": 17,
+  "val_macro_f1": 0.9871,
   "classes": [
     "normal",
     "syn",
     "icmp",
-    "udp"
+    "udp",
+    "scan"
   ],
   "features": [
     "pkts_out",
@@ -21,23 +26,30 @@
     "udp_reply_ratio",
     "top1_share",
     "n_dst_ip",
-    "newflow_share"
+    "newflow_share",
+    "lan_targets",
+    "lan_refused",
+    "lan_refused_share",
+    "lan_arp"
   ],
   "ct_features": [
     "ct_unrep_pps",
     "ct_unrep_flows",
     "ct_top1_share",
-    "ct_new_flows"
+    "ct_new_flows",
+    "ct_oneway_pps",
+    "ct_udp_out_pps",
+    "ct_udp_reply_ratio"
   ],
   "io": "float32 in / float32 out, int8 inside (TFLITE_BUILTINS_INT8)",
   "n_calib_per_class": 500,
   "input_quantization": {
     "pcap": {
-      "scale": 0.040326908230781555,
+      "scale": 0.04106813669204712,
       "zero_point": -128
     },
     "conntrack": {
-      "scale": 0.025971515104174614,
+      "scale": 0.026732297614216805,
       "zero_point": -128
     }
   },
@@ -51,8 +63,8 @@
     "CONV_2D": 9,
     "DEQUANTIZE": 8,
     "PAD": 7,
-    "SQUARED_DIFFERENCE": 7,
     "NEG": 7,
+    "SQUARED_DIFFERENCE": 7,
     "RSQRT": 7,
     "SPACE_TO_BATCH_ND": 5,
     "BATCH_TO_SPACE_ND": 5,
@@ -65,77 +77,7 @@
     "SOFTMAX": 1
   },
   "sizes_kb": {
-    "holdout": {
-      "keras (KB)": 421.7,
-      "int8 (KB)": 70.2,
-      "float32 tflite (KB)": 115.1
-    },
-    "cv0": {
-      "keras (KB)": 421.7,
-      "int8 (KB)": 70.2,
-      "float32 tflite (KB)": NaN
-    },
-    "cv1": {
-      "keras (KB)": 421.7,
-      "int8 (KB)": 70.2,
-      "float32 tflite (KB)": NaN
-    },
-    "cv2": {
-      "keras (KB)": 421.7,
-      "int8 (KB)": 70.2,
-      "float32 tflite (KB)": NaN
-    },
-    "cv3": {
-      "keras (KB)": 421.7,
-      "int8 (KB)": 70.2,
-      "float32 tflite (KB)": NaN
-    },
-    "cv4": {
-      "keras (KB)": 421.7,
-      "int8 (KB)": 70.6,
-      "float32 tflite (KB)": NaN
-    },
-    "lodo_camera_02": {
-      "keras (KB)": 421.7,
-      "int8 (KB)": 70.6,
-      "float32 tflite (KB)": NaN
-    },
-    "lodo_camera_04": {
-      "keras (KB)": 421.7,
-      "int8 (KB)": 70.6,
-      "float32 tflite (KB)": NaN
-    },
-    "lodo_camera_05": {
-      "keras (KB)": 421.7,
-      "int8 (KB)": 70.6,
-      "float32 tflite (KB)": NaN
-    },
-    "lodo_camera_06": {
-      "keras (KB)": 421.8,
-      "int8 (KB)": 70.6,
-      "float32 tflite (KB)": NaN
-    },
-    "lodo_gateway": {
-      "keras (KB)": 421.8,
-      "int8 (KB)": 70.6,
-      "float32 tflite (KB)": NaN
-    }
-  },
-  "latency_us_1thread": {
-    "float32 tflite": 53.1,
-    "int8 tflite": 160.9
-  },
-  "quantized_splits": [
-    "holdout",
-    "cv0",
-    "cv1",
-    "cv2",
-    "cv3",
-    "cv4",
-    "lodo_camera_02",
-    "lodo_camera_04",
-    "lodo_camera_05",
-    "lodo_camera_06",
-    "lodo_gateway"
-  ]
+    "int8 (KB)": 69.4,
+    "float32 tflite (KB)": 116.8
+  }
 }

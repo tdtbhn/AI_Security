@@ -1,7 +1,7 @@
 """Tạo thư mục Data/ (dữ liệu thử cho bản C++) từ dataset gốc.
 
-Data/sessions/<phiên>/   pcap + conntrack + manifest của 4 phiên thuộc holdout test
-                         (mô hình chưa thấy khi train): SYN, ICMP, UDP, bình thường
+Data/sessions/<phiên>/   pcap + conntrack + manifest của 5 phiên không dùng để train mô hình v3:
+                         SYN, ICMP, UDP, quét cổng, bình thường
 
 Chạy:  python scripts/make_test_data.py
 """
@@ -17,6 +17,7 @@ SESSIONS = [
     "dataset_dos/sessions/A3_dos_syn_gateway_rep1_2026-12-14",       # SYN flood
     "dataset_dos/sessions/A2_dos_icmp_gateway_rep1_2026-12-14",      # ICMP flood
     "dataset_dos/sessions/A4_ddos_udp_rep1_2026-12-07",              # UDP flood (chỉ thấy qua conntrack)
+    "dataset_recon/sessions/R2_recon_syn_gateway_01_to_camera_06_top100_low_rep1_2026-12-14",  # quét cổng trong LAN
     "dataset_normal/sessions/CL6_configchange_rep2_2026-12-03",      # bình thường
 ]
 FILES = ["capture.pcap", "conntrack_start.txt", "conntrack_end.txt", "manifest.json"]

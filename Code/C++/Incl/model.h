@@ -27,10 +27,10 @@ namespace iotguard
         ~TfliteModel();
 
         int T() const { return T_; }                     // 10
-        int F() const { return F_; }                     // 16
+        int F() const { return F_; }                     // 20 (v3) hoặc 16 (v2)
         int T_ct() const { return T_ct_; }               // 30
-        int F_ct() const { return F_ct_; }               // 4
-        int num_classes() const { return C_; }           // 4
+        int F_ct() const { return F_ct_; }               // 7, hoặc 4 (v1)
+        int num_classes() const { return C_; }           // 5 (v3) hoặc 4 (v2)
         bool is_quantized() const { return quantized_; } // có tensor int8 bên trong
 
         // n cửa sổ một lần. pcap: n*T*F, ct: n*T_ct*F_ct (theo thứ tự [cửa sổ][giây][đặc trưng]),

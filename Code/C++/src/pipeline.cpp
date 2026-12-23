@@ -121,7 +121,7 @@ void Pipeline::run_pcap_reader() {
         ++frames;
         PacketInfo p;
         if (parse_ethernet_frame(fr.data, fr.caplen, fr.wirelen, fr.ts, p)) {
-            ++ipv4;
+            if (!p.arp_request) ++ipv4;
             batch.push_back(p);
             if (batch.size() >= cfg_.batch) flush();
         }
@@ -234,13 +234,16 @@ void Pipeline::run_aggregator() {
                     CtCounters& d = dst[kv.first];
                     d.unrep_pkts += c.unrep_pkts / g + (k < c.unrep_pkts % g ? 1 : 0);
                     d.top1_pkts += c.top1_pkts / g + (k < c.top1_pkts % g ? 1 : 0);
+                    d.oneway_pkts += c.oneway_pkts / g + (k < c.oneway_pkts % g ? 1 : 0);
+                    d.out_pkts += c.out_pkts / g + (k < c.out_pkts % g ? 1 : 0);
+                    d.in_pkts += c.in_pkts / g + (k < c.in_pkts % g ? 1 : 0);
                     d.unrep_flows = std::max(d.unrep_flows, c.unrep_flows);
                     if (k == 0) d.new_flows += c.new_flows;
                 }
             }
             if (late) ct_late_.fetch_add(1, std::memory_order_relaxed);
             for (const auto& kv : s.counters)
-                if (kv.second.unrep_pkts || kv.second.new_flows) touch_at[end].push_back(kv.first);
+                if (kv.second.out_pkts || kv.second.new_flows) touch_at[end].push_back(kv.first);
         }
         ct_wm = std::max(ct_wm, end);
     };
@@ -277,6 +280,9 @@ void Pipeline::run_aggregator() {
                     d.c.ct_udp_unrep_flows = c.unrep_flows;
                     d.c.ct_udp_top1_pkts = c.top1_pkts;
                     d.c.ct_udp_new_flows = c.new_flows;
+                    d.c.ct_udp_oneway_pkts = c.oneway_pkts;
+                    d.c.ct_udp_out_pkts = c.out_pkts;
+                    d.c.ct_udp_in_pkts = c.in_pkts;
                 }
                 sec_ct_.fetch_add(1, std::memory_order_relaxed);
             } else if (src == CtSource::kPcapFallback) {

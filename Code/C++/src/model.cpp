@@ -94,7 +94,8 @@ std::unique_ptr<TfliteModel> TfliteModel::load(const std::string& path, const Mo
         const auto& in = im.interp->inputs();
         if (in.size() != 2) return fail("mô hình phải có đúng 2 đầu vào");
         const TfLiteTensor* t0 = im.interp->tensor(in[0]);
-        const bool first_is_pcap = t0->dims->data[t0->dims->size - 1] > 4;
+        const TfLiteTensor* t1 = im.interp->tensor(in[1]);
+        const bool first_is_pcap = t0->dims->data[t0->dims->size - 1] > t1->dims->data[t1->dims->size - 1];
         m->in_pcap_ = first_is_pcap ? in[0] : in[1];
         m->in_ct_ = first_is_pcap ? in[1] : in[0];
     }

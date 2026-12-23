@@ -1,6 +1,7 @@
 #include "ct_log.h"
 
 #include <cstdlib>
+#include <cstring>
 #include <sstream>
 
 namespace iotguard {
@@ -12,16 +13,30 @@ void CtLogParser::drop_partial() {
     arp_.clear();
 }
 
-void CtLogParser::begin(Mode m, const std::string& line) {
+namespace {
+
+// Số đứng ngay sau khóa, ví dụ "t=" trong "#BEGIN seq=1 t=1797851165.00 uptime=...". 0 nếu không có.
+double number_after(const std::string& line, const char* key) {
+    const size_t p = line.find(key);
+    return p == std::string::npos ? 0.0 : std::strtod(line.c_str() + p + std::strlen(key), nullptr);
+}
+
+}  // namespace
+
+void CtLogParser::begin(Mode m, double ts) {
     drop_partial();  // khối trước chưa có #END
+    if (ts <= 0) {   // không đọc được thời điểm chụp: bỏ cả khối, nếu không mọi giây sau đó sẽ lệch
+        ++incomplete_;
+        return;
+    }
     mode_ = m;
-    const size_t sp = line.find(' ');
-    ts_ = sp == std::string::npos ? 0.0 : std::strtod(line.c_str() + sp + 1, nullptr);
+    ts_ = ts;
 }
 
 bool CtLogParser::feed(const std::string& line, CtSnapshot& out) {
-    if (line.rfind("#TS", 0) == 0) { begin(kCt, line); return false; }
-    if (line.rfind("#ARP", 0) == 0) { begin(kArp, line); return false; }
+    if (line.rfind("#BEGIN", 0) == 0) { begin(kCt, number_after(line, " t=")); return false; }
+    if (line.rfind("#TS", 0) == 0) { begin(kCt, number_after(line, " ")); return false; }
+    if (line.rfind("#ARP", 0) == 0) { begin(kArp, number_after(line, " ")); return false; }
     if (line.rfind("#END", 0) == 0) {
         if (mode_ == kNone) { ++stray_; return false; }
         out = CtSnapshot{};

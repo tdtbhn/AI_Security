@@ -1,11 +1,12 @@
-// Đọc log conntrack mà router gửi về laptop mỗi giây.
+// Đọc log conntrack mà router gửi về laptop mỗi giây (conntrack_snapshots.txt của bộ dữ liệu, hoặc log #TS).
 //
 // Định dạng (mỗi khối kết thúc bằng #END; khối thiếu #END bị bỏ, coi như mất bản chụp đó):
 //
-//   #TS 1765080478                 <- thời điểm chụp theo đồng hồ router (date +%s, có thể có phần lẻ)
+//   #BEGIN seq=1 t=1797851165.00 uptime=13938.24   <- thời điểm chụp t= theo đồng hồ router
+//   (hoặc dạng ngắn: #TS 1765080478)
 //   ipv4 2 udp 17 29 src=... dst=... sport=... dport=... packets=... bytes=... [UNREPLIED] src=... ...
 //   ...                            <- nguyên văn /proc/net/nf_conntrack (nên lọc chỉ giữ dòng udp)
-//   #END
+//   #END                           <- có thể có thêm chữ phía sau, ví dụ "#END seq=1 t=..."
 //   #ARP 1765080478                <- tùy chọn, ví dụ mỗi 10 s: nguyên văn /proc/net/arp
 //   IP address  HW type  Flags  HW address  Mask  Device
 //   192.168.1.27  0x1  0x2  c4:2c:7b:14:3e:15  *  br-lan
@@ -49,7 +50,7 @@ public:
 
 private:
     enum Mode { kNone, kCt, kArp };
-    void begin(Mode m, const std::string& line);
+    void begin(Mode m, double ts);
     Mode mode_ = kNone;
     double ts_ = 0, prev_ts_ = 0;
     std::string text_;

@@ -1,11 +1,11 @@
 # iot_guard
 
-Chương trình C++ phát hiện **thiết bị IoT trong mạng nhà đang flood ra một máy chủ bên ngoài** (DoS chiều đi). Mỗi thiết bị được xét riêng. Đầu vào là dữ liệu lấy từ router: file pcap (tcpdump) và log bảng conntrack. Đầu ra là sự kiện cảnh báo theo từng thiết bị, gồm loại tấn công: `syn`, `icmp` hoặc `udp`.
+Chương trình C++ phát hiện **thiết bị IoT trong mạng nhà đang flood ra một máy chủ bên ngoài** (DoS chiều đi) **hoặc đang quét mạng LAN**. Mỗi thiết bị được xét riêng. Đầu vào là dữ liệu lấy từ router: file pcap (tcpdump) và log bảng conntrack. Đầu ra là sự kiện cảnh báo theo từng thiết bị, gồm loại tấn công: `syn`, `icmp`, `udp` hoặc `scan`.
 
 Mô hình là mạng TCN hai nhánh, train trong các notebook của dự án và chạy bằng TensorFlow Lite C++ (v2.20.0). Phần xử lý chạy trên 5 luồng pthread.
 
 ```
-pcap ───────────► bộ đếm theo (thiết bị, giây) ──► 20 đặc trưng ──► cửa sổ 10 s / 30 s ──► TFLite ──► luật k giây ──► cảnh báo
+pcap ───────────► bộ đếm theo (thiết bị, giây) ──► 27 đặc trưng ──► cửa sổ 10 s / 30 s ──► TFLite ──► luật k giây + ngưỡng gói/giây ──► cảnh báo
 log conntrack ──┘ (nhánh UDP; không có thì đếm từ pcap)
 ```
 
@@ -27,8 +27,8 @@ Không cần libpcap: chương trình tự đọc định dạng pcap.
 
 ### Chạy
 
-- **Mô hình**: `Model/holdout_int8.tflite` (70 KB) hoặc `Model/holdout_float32.tflite` (115 KB). Cả hai có vào/ra là float32, và lớp chuẩn hóa nằm sẵn trong mô hình.
-- **File pcap**: định dạng pcap thường (`tcpdump -w`), không dùng pcapng. Link-type phải là Ethernet. Nên bắt trên `br-lan` của router, cùng vị trí với lúc thu dữ liệu train.
+- **Mô hình**: `Model/holdout_int8.tflite` (69 KB) hoặc `Model/holdout_float32.tflite` (117 KB). Đây là mô hình **v3** train ngày 2026-12-22 (TCN, seed 44): 20 đặc trưng pcap, 7 đặc trưng conntrack, 5 lớp. Trên laptop nên dùng float32: nhanh hơn và báo nhầm ít hơn một chút (mục 7.1). Cả hai có vào/ra là float32, và lớp chuẩn hóa nằm sẵn trong mô hình.
+- **File pcap**: định dạng pcap thường (`tcpdump -w`), không dùng pcapng. Link-type phải là Ethernet. Nên bắt trên `br-lan` của router, cùng vị trí với lúc thu dữ liệu train. **Đừng lọc bỏ gói ARP** (ví dụ `tcpdump ip`): chương trình cần gói hỏi ARP để thấy quét ping.
 - **Log conntrack** (tùy chọn, xem mục 4.3). Router cần bật `sysctl -w net.netfilter.nf_conntrack_acct=1` để có bộ đếm `packets=`.
 - **Tài nguyên** (đo trên x86): file chạy 8 MB (TFLite link tĩnh), RAM khoảng 25 MB. Suy luận mất 0,2–0,8 ms cho mỗi giây dữ liệu với khoảng 12 thiết bị.
 
@@ -74,13 +74,14 @@ Kết quả: `build/bin/iot_guard`.
 python scripts/make_test_data.py
 ```
 
-Script chép từ `Data/Raw/Data_SmartHome` (thư mục gốc dự án) sang `Data/sessions/<phiên>/` 4 phiên thuộc holdout test (mô hình chưa thấy khi train):
+Script chép từ `Data/Raw/Data_SmartHome` (thư mục gốc dự án) sang `Data/sessions/<phiên>/` 5 phiên không dùng để train mô hình v3:
 
 | Phiên | Nội dung |
 |---|---|
 | `A3_dos_syn_gateway_rep1_2026-12-14` | SYN flood từ gateway `a4:f4:c2:0b:7e:9f` |
 | `A2_dos_icmp_gateway_rep1_2026-12-14` | ICMP flood từ gateway |
-| `A4_ddos_udp_rep1_2026-12-07` | UDP flood từ 2 camera; chỉ thấy qua conntrack (luồng bị PPE offload, không có trong pcap) |
+| `A4_ddos_udp_rep1_2026-12-07` | UDP flood từ 2 camera; chỉ thấy qua conntrack (luồng bị PPE offload, không có trong pcap), mà phiên này không có conntrack mỗi giây nên chương trình **không** báo `udp`. Có một lần báo nhầm `scan` ở camera (mục 9) |
+| `R2_recon_syn_gateway_01_to_camera_06_top100_low_rep1_2026-12-14` | Gateway quét cổng một camera trong LAN |
 | `CL6_configchange_rep2_2026-12-03` | Bình thường |
 
 ### 4.2. Đọc file đã ghi xong
@@ -128,7 +129,7 @@ Chạy `iot_guard` trên các file đó trong lúc chúng vẫn đang được g
     --not-device a4:f4:c2:0b:93:05 --drop-mac <MAC laptop>
 ```
 
-Định dạng log conntrack: mỗi khối bắt đầu bằng `#TS <giây unix>` và kết thúc bằng `#END`. Nội dung khối là nguyên văn các dòng của `/proc/net/nf_conntrack`. Khối thiếu `#END` bị bỏ. Có thể chèn thêm khối `#ARP <ts>` ... `#END`, chứa nguyên văn `/proc/net/arp`, để đổi IP sang MAC cho thiết bị chưa thấy trong pcap. Xem `Incl/ct_log.h`.
+Định dạng log conntrack: mỗi khối bắt đầu bằng `#BEGIN seq=... t=<giây unix> ...` (file `conntrack_snapshots.txt` của bộ dữ liệu, đọc thẳng được) hoặc `#TS <giây unix>`, và kết thúc bằng `#END`. Nội dung khối là nguyên văn các dòng của `/proc/net/nf_conntrack`. Khối thiếu `#END` hoặc thiếu thời điểm chụp bị bỏ. Có thể chèn thêm khối `#ARP <ts>` ... `#END`, chứa nguyên văn `/proc/net/arp`, để đổi IP sang MAC cho thiết bị chưa thấy trong pcap. Xem `Incl/ct_log.h`.
 
 > Hai lệnh phía router ở trên chưa được thử trên router thật.
 
@@ -140,13 +141,14 @@ Dừng: nhấn Ctrl+C một lần để ngừng đọc và xử lý nốt dữ l
 |---|---|---|
 | `--model FILE` | (bắt buộc) | Mô hình `.tflite` |
 | `--pcap FILE\|DIR` | (bắt buộc) | File pcap, hoặc thư mục chứa nhiều file pcap |
-| `--ct-log FILE\|DIR` | không | Log conntrack. Không có thì 4 bộ đếm `ct_*` được đếm từ gói UDP trong pcap |
+| `--ct-log FILE\|DIR` | không | Log conntrack. Không có thì các bộ đếm `ct_*` được đếm từ gói UDP trong pcap |
 | `--follow` | tắt | File vẫn đang được ghi: chờ dữ liệu mới, tự sang file mới |
 | `--idle-exit S` | 0 (không) | Follow: dừng khi pcap không có dữ liệu mới trong S giây |
 | `--latest` | tắt | Thư mục: bỏ các file cũ, bắt đầu từ file mới nhất |
 | `--ct-timeout S` | 3 | Follow: thời gian tối đa chờ conntrack của một giây; quá thì dùng số đếm từ pcap |
 | `--stats S` | 0 (tắt) | Follow: in thống kê mỗi S giây |
 | `--k N` | 3 | Số giây liên tiếp bị dự đoán là tấn công thì bật cảnh báo |
+| `--min-pps N` | 10 | Chỉ bật cảnh báo flood khi tốc độ từ N gói/giây trở lên (mục 5.3). Không áp dụng cho `scan`. 0 = tắt |
 | `--lan CIDR` | `192.168.1.0/24` | Mạng LAN |
 | `--router-ip IP` | `192.168.1.1` | IP router (để bỏ phiên SSH quản trị) |
 | `--not-device MAC` | | MAC không phải thiết bị IoT: router, máy điều khiển, máy nạn nhân. Lặp lại được |
@@ -165,6 +167,8 @@ Dừng: nhấn Ctrl+C một lần để ngừng đọc và xử lý nốt dữ l
 2026-12-14T03:48:29Z BAT c4:2c:7b:14:3e:15 udp p=0.996     <- bật: thời điểm (UTC, giờ router), MAC, loại, xác suất
 2026-12-14T03:52:10Z TAT c4:2c:7b:14:3e:15                 <- tắt
 ```
+
+Nếu thiết bị chuyển sang loại tấn công khác khi cảnh báo đang bật (ví dụ quét xong rồi flood), có thêm một dòng `BAT` với loại mới, không có `TAT` ở giữa.
 
 **stderr** chứa:
 
@@ -187,29 +191,45 @@ Dừng: nhấn Ctrl+C một lần để ngừng đọc và xử lý nốt dữ l
 ### 5.1. Thiết bị và traffic được đếm
 
 - **Thiết bị** được xác định bằng MAC. Chiều đi là gói có MAC nguồn là thiết bị; chiều về là gói unicast có MAC đích là thiết bị.
-- Chỉ đếm traffic **ra ngoài LAN**. Gói tới LAN, multicast hoặc broadcast không được tính.
+- 23 đặc trưng về flood chỉ đếm traffic **ra ngoài LAN**. 4 đặc trưng LAN chỉ đếm traffic tới máy khác **trong LAN**. Multicast và broadcast không được tính.
 - Trước khi đếm, chương trình bỏ:
   - gói tới/từ `--drop-mac`;
   - phiên SSH vào router;
   - các MAC `--not-device`, không bao giờ được coi là thiết bị.
 
   Đây là bước `clean_packets` của notebook.
-- Chỉ xử lý gói IPv4, kể cả có VLAN. Gói ICMP báo lỗi lấy cổng từ header bên trong, giống tshark.
+- Chỉ xử lý gói IPv4 và gói hỏi ARP, kể cả có VLAN. Một MAC chỉ được coi là thiết bị khi đã có gói IPv4. Gói ICMP báo lỗi lấy cổng từ header bên trong, giống tshark.
 
 ### 5.2. Đặc trưng (mỗi thiết bị, mỗi giây)
 
-- **Nhánh A (pcap), 16 đặc trưng:** `pkts_out`, `bytes_out`, `pkts_in`, `avg_size_out`, `syn_out`, `syn_share`, `rst_share`, `synack_per_syn`, `icmp_echo_out`, `echo_share`, `reply_per_echo`, `udp_out`, `udp_reply_ratio`, `top1_share`, `n_dst_ip`, `newflow_share`.
-- **Nhánh B (conntrack, UDP chưa có trả lời), 4 đặc trưng:** `ct_unrep_pps`, `ct_unrep_flows`, `ct_top1_share`, `ct_new_flows`.
+- **Nhánh A (pcap), 16 đặc trưng ra ngoài LAN:** `pkts_out`, `bytes_out`, `pkts_in`, `avg_size_out`, `syn_out`, `syn_share`, `rst_share`, `synack_per_syn`, `icmp_echo_out`, `echo_share`, `reply_per_echo`, `udp_out`, `udp_reply_ratio`, `top1_share`, `n_dst_ip`, `newflow_share`.
+- **Nhánh A (pcap), 4 đặc trưng LAN,** đếm số thứ khác nhau trong 60 giây gần nhất:
+  - `lan_targets`: số đích (IP, giao thức, cổng) mà thiết bị gửi SYN hoặc UDP tới.
+  - `lan_refused`: số đích trong đó đã từ chối bằng TCP RST hoặc ICMP unreachable. Chỉ tính khi thiết bị vừa gõ vào đúng đích đó, để máy *bị* quét không trông như máy đang quét.
+  - `lan_refused_share`: tỉ lệ từ chối, chia cho ít nhất 5 đích.
+  - `lan_arp`: số IP mà thiết bị hỏi bằng ARP, để thấy quét ping vào các IP không có máy.
+- **Nhánh B (conntrack, UDP), 7 đặc trưng:**
+  - Luồng chưa có trả lời: `ct_unrep_pps`, `ct_unrep_flows`, `ct_top1_share`, `ct_new_flows`.
+  - `ct_oneway_pps`: gói ra của các luồng **gần như một chiều** (trong 10 bản chụp gần nhất, gói vào dưới 1/10 gói ra). Khác `[UNREPLIED]`, dấu hiệu này không mất khi máy chủ thỉnh thoảng trả lời.
+  - `ct_udp_out_pps`, `ct_udp_reply_ratio` (cắt ở 2): tổng gói UDP ra và tỷ lệ gói vào/ra của mọi luồng, kể cả stream camera, video, họp trực tuyến.
 
-Luồng là bộ (IP đích, giao thức, cổng nguồn, cổng đích). Luồng được tính là mới nếu im lặng quá 30 giây. Công thức chép đúng `data_processing.ipynb` và `feature_extraction.ipynb`.
+Chương trình luôn tính cả 27. Mô hình cũ nhận ít hơn (v2: 16 + 7, v1: 16 + 4 đặc trưng, đều 4 lớp) vẫn chạy được: chương trình chỉ đưa vào các đặc trưng đầu của mỗi nhánh.
+
+Luồng là bộ (IP đích, giao thức, cổng nguồn, cổng đích). Luồng được tính là mới nếu im lặng quá 30 giây. Công thức chép đúng `data_processing.ipynb`, `feature_extraction.ipynb`, `conntrack_features.py` và `lan_features.py` trong `Code/NoteBook/`.
 
 ### 5.3. Mô hình và luật cảnh báo
 
-- **Cửa sổ:** nhánh A lấy 10 giây cuối (10×16), nhánh B lấy 30 giây cuối (30×4).
+- **Cửa sổ:** nhánh A lấy 10 giây cuối (10×20), nhánh B lấy 30 giây cuối (30×7).
 - **Khởi động:** một thiết bị cần đủ **30 giây liên tiếp** mới bắt đầu được dự đoán. Nếu mất một giây, việc đếm bắt đầu lại.
-- **Lớp:** `normal`, `syn`, `icmp`, `udp` (argmax của softmax).
-- **Bật cảnh báo:** khi `k` giây liên tiếp (mặc định 3) đều bị dự đoán là tấn công.
-- **Tắt cảnh báo:** ở giây đầu tiên được dự đoán là `normal`.
+- **Lớp:** `normal`, `syn`, `icmp`, `udp`, `scan` (argmax của softmax).
+- **Bật cảnh báo:** khi có đủ hai điều kiện:
+  - `k` giây liên tiếp (mặc định 3) đều bị dự đoán là tấn công;
+  - điều kiện riêng của lớp:
+    - `syn`, `icmp`, `udp`: tốc độ flood trung bình 3 giây cuối đạt ít nhất `--min-pps` (mặc định 10 gói/giây). Chỉ đếm đúng loại gói của lớp được dự đoán: gói SYN, ICMP echo, hoặc gói UDP của các luồng một chiều (`ct_oneway_pps`).
+    - `scan`: cả `k` giây đều là `scan`. Không xét tốc độ, vì quét mạng chỉ gửi 0,2–4 gói/giây.
+- **Vì sao có ngưỡng cho flood:** mô hình nhạy với cả vài gói SYN mỗi giây không được trả lời, nên hay báo nhầm khi điện thoại, laptop thử kết nối tới một máy chủ không phản hồi. Đổi lại, flood dưới 10 gói/giây không được báo.
+- **Tắt cảnh báo:** ở giây đầu tiên được dự đoán là `normal`. Tốc độ tụt xuống dưới `--min-pps` không làm tắt cảnh báo đang bật.
+- **Đổi loại:** khi cảnh báo đang bật mà thiết bị bị dự đoán là loại tấn công khác đủ `k` giây liên tiếp và thỏa điều kiện của loại đó, chương trình báo loại mới. Nhờ vậy một thiết bị quét mạng rồi chuyển sang flood không bị cảnh báo `scan` che mất.
 - **Lô:** mọi thiết bị trong cùng một giây được chạy chung một lần qua TFLite.
 
 ### 5.4. Đường ống 5 luồng pthread
@@ -225,9 +245,9 @@ luồng chính: chờ Ctrl+C bằng sigtimedwait, in thống kê
 
 - **Hàng đợi:** giữa các luồng là hàng đợi có giới hạn (256 phần tử; mutex và 2 condition variable). Khi luồng sau chậm, luồng đọc file phải chờ, nên bộ nhớ không tăng mãi.
 - **Tín hiệu:** SIGINT và SIGTERM bị chặn ở mọi luồng; chỉ luồng chính nhận, bằng `sigtimedwait`. Vì vậy không có hàm xử lý tín hiệu chạy chen vào giữa các luồng khác.
-- **Thời gian:** lấy từ timestamp của router trong dữ liệu (gói pcap, dòng `#TS`), không lấy từ đồng hồ laptop. Nhờ vậy phát lại nhanh và chạy thật đi cùng một đường code, và đồng hồ laptop lệch so với router cũng không ảnh hưởng.
+- **Thời gian:** lấy từ timestamp của router trong dữ liệu (gói pcap, dòng `#BEGIN`/`#TS`), không lấy từ đồng hồ laptop. Nhờ vậy phát lại nhanh và chạy thật đi cùng một đường code, và đồng hồ laptop lệch so với router cũng không ảnh hưởng.
 - **Ghép conntrack:** phần tăng giữa bản chụp `ts_{k-1}` và `ts_k` được gán cho các giây `floor(ts_{k-1}) .. floor(ts_k)-1`. Nếu mất bản chụp ở giữa thì chia đều, tối đa cho 60 giây.
-- **Thiếu conntrack:** một giây không có số liệu conntrack (mất bản chụp, trễ quá `--ct-timeout`, log đã hết) thì 4 bộ đếm `ct_*` lấy từ gói UDP trong pcap.
+- **Thiếu conntrack:** một giây không có số liệu conntrack (mất bản chụp, trễ quá `--ct-timeout`, log đã hết) thì các bộ đếm `ct_*` lấy từ gói UDP trong pcap.
 - **Không `--follow`:** một giây chỉ được đóng khi đã có conntrack bao phủ, hoặc khi log conntrack đã hết. Vì vậy kết quả không phụ thuộc tốc độ giữa các luồng.
 - **Có `--follow`:**
   - Khi có file mới hơn trong thư mục, chương trình chờ 300 ms rồi mới chuyển sang file đó. Bản ghi dở ở cuối file cũ bị bỏ.
@@ -245,12 +265,13 @@ Header nằm trong `Incl/`, phần cài đặt trong `src/`, mọi thứ trong n
 | `src/main.cpp` | Chương trình chính: đọc tham số, nạp và kiểm tra mô hình, chặn tín hiệu, chạy `Pipeline`, in cảnh báo và tổng kết | `parse_args`, `Reporter` (chạy trên T5), `main` |
 | `pipeline.h/.cpp` | Đường ống 5 luồng (mục 5.4): tạo và dừng luồng, ghép conntrack theo giây, xử lý thiếu conntrack, đóng giây khi pcap im lặng | `PipelineConfig`, `Pipeline` (`start`, `request_stop`, `finished`, `join`, `stats`, `error`), `SecondResult`, `PipelineStats` |
 | `file_follower.h/.cpp` | Đọc file hoặc thư mục kiểu `tail -f`: chờ dữ liệu mới, tự sang file mới, bỏ bản ghi dở. Tự đọc pcap (µs/ns, cả hai thứ tự byte), từ chối pcapng, coi bản ghi > 256 KB là hỏng | `FileFollower` (`read`, `read_line`), `PcapStreamReader`, `natural_less` |
-| `ct_log.h/.cpp` | Tách log conntrack thành từng bản chụp (`#TS`) và bảng ARP (`#ARP`), đếm khối hỏng | `CtLogParser` (`feed`, `drop_partial`), `CtSnapshot` |
-| `conntrack.h/.cpp` | Từ một bản chụp bảng conntrack, tính phần tăng `packets=` của từng luồng UDP ra ngoài LAN, thành 4 bộ đếm `ct_*` theo IP nguồn | `ConntrackPoller::poll_stream`, `CtCounters` |
-| `packet_parser.h/.cpp` | Tách trường từ frame Ethernet: VLAN, IPv4, TCP/UDP/ICMP, ICMP lỗi | `parse_ethernet_frame` |
-| `features.h/.cpp` | Bộ đếm theo (thiết bị, giây), theo dõi luồng, tính 20 đặc trưng; giây được đóng theo dòng thời gian của gói | `FeatureExtractor` (`on_packet`, `advance_to`, `flush`, `touch_device`), `SecondCounters`, `compute_features` |
+| `ct_log.h/.cpp` | Tách log conntrack thành từng bản chụp (`#BEGIN` hoặc `#TS`) và bảng ARP (`#ARP`), đếm khối hỏng | `CtLogParser` (`feed`, `drop_partial`), `CtSnapshot` |
+| `conntrack.h/.cpp` | Từ một bản chụp bảng conntrack, tính phần tăng `packets=` hai chiều của từng luồng UDP ra ngoài LAN, thành 7 bộ đếm `ct_*` theo IP nguồn | `ConntrackPoller::poll_stream`, `CtCounters` |
+| `flow_window.h` | Số gói ra/vào của một luồng trong 10 nhịp gần nhất, để biết luồng có một chiều không | `FlowWindow` |
+| `packet_parser.h/.cpp` | Tách trường từ frame Ethernet: VLAN, IPv4, TCP/UDP/ICMP, ICMP lỗi, gói hỏi ARP | `parse_ethernet_frame` |
+| `features.h/.cpp` | Bộ đếm theo (thiết bị, giây), theo dõi luồng, bảng đích LAN trong 60 giây, tính 27 đặc trưng; giây được đóng theo dòng thời gian của gói | `FeatureExtractor` (`on_packet`, `advance_to`, `flush`, `touch_device`), `SecondCounters`, `compute_features` |
 | `model.h/.cpp` | Nạp `.tflite`, tìm 2 đầu vào theo tên (`pcap`, `conntrack`), đổi kích thước lô, tự lượng tử hóa nếu tensor là int8, tắt log INFO của TFLite | `TfliteModel` (`load`, `predict`), `ModelOptions` |
-| `detector.h/.cpp` | Lịch sử 30 giây của từng thiết bị, ghép cửa sổ, chạy mô hình theo lô, luật k giây | `Detector::process_second`, `Prediction`, `kClassNames` |
+| `detector.h/.cpp` | Lịch sử 30 giây của từng thiết bị, ghép cửa sổ, chạy mô hình theo lô, luật k giây, ngưỡng gói/giây và đổi loại cảnh báo | `Detector::process_second`, `Prediction`, `kClassNames` |
 | `pthread_util.h/.cpp` | Lớp bọc pthread kiểu RAII: `Mutex`, `LockGuard`, `CondVar` (chờ có hạn theo `CLOCK_MONOTONIC`), `Thread` (đặt tên luồng) | `mono_now`, `sleep_ms` |
 | `blocking_queue.h` | Hàng đợi có giới hạn giữa các luồng: `push` chờ khi đầy, `pop` có hạn chờ, `close` để kết thúc | `BlockingQueue<T>` |
 | `types.h/.cpp` | Kiểu dùng chung và hàm đọc/in MAC, IPv4, CIDR | `Mac`, `PacketInfo`, `parse_mac`, `parse_cidr` |
@@ -266,11 +287,42 @@ Một số hằng số nằm trong code thay vì tùy chọn dòng lệnh:
 | Thời gian không có gói thì tự đóng giây | 2 s | `PipelineConfig::idle_advance` |
 | Thời gian chờ trước khi chuyển file | 300 ms | `FollowOptions::switch_grace_ms` |
 | Thời gian im lặng để tính là luồng mới | 30 s | `ExtractorConfig::flow_timeout` |
+| Bộ nhớ của các đặc trưng LAN (phải bằng `MEMORY` trong `lan_features.py`) | 60 s | `FeatureExtractor::kLanMemory` |
 | Số giây tối đa để chia phần tăng conntrack | 60 | `pipeline.cpp` |
+| Số bản chụp vẫn nhớ một luồng conntrack không thấy (bảng đôi khi bị đọc sót dòng) | 60 | `ConntrackPoller::kKeepMissing` |
 
 ---
 
-## 7. Kết quả kiểm tra (x86, 2026-12-15)
+## 7. Kết quả kiểm tra (x86)
+
+### 7.1. Mô hình v3 và luật hiện tại (2026-12-23)
+
+Phát lại 126 phiên của bộ dữ liệu, với `--ct-log` ở phiên có conntrack mỗi giây. Bảng dưới chỉ gồm phần **không dùng để train hay chọn mô hình** (tập test và các phiên thu ngày khác, 326 giờ × thiết bị bình thường):
+
+| | v3 float32 | v3 int8 | v2 int8 (bản trước) |
+|---|---|---|---|
+| Lượt flood bị báo đúng loại | 33/33 | 33/33 | 33/33 |
+| Lượt quét mạng bị báo | 49/49 | 49/49 | không có lớp này |
+| Đợt báo nhầm, tập test (25,5 giờ) | 11 | 16 | 31 |
+| Đợt báo nhầm, phiên ngày khác (300,6 giờ) | 2 | 2 | 20 |
+
+- **Độ trễ flood:** 2 giây ở tập test. Các phiên thu ngày khác bắt đầu ghi đúng lúc flood bắt đầu, nên trễ 31 giây do phải chờ đủ 30 giây khởi động.
+- **Độ trễ quét mạng** (int8): trung vị 26 giây và lớn nhất 63 giây ở phiên ngày khác.
+- **Báo nhầm ở tập test** gần như đều là `udp` từ một laptop trong một phiên.
+- **8 phiên UDP flood cũ** không nằm trong bảng, vì không có conntrack mỗi giây nên không đo được UDP. Trong đó có 2 camera bị báo nhầm `scan` (float32: 2 đợt, int8: 4 đợt), xem mục 9.
+
+Đối chiếu với notebook:
+
+| Kiểm tra | Kết quả |
+|---|---|
+| Xác suất int8 và float32 so với TFLite/Keras trong Python, 1.137.798 cửa sổ | Cùng lớp dự đoán 100%. Thêm 89 cửa sổ ở đầu phiên chỉ có trong notebook, vì C++ chưa nhận gói nào để biết IP thuộc máy nào |
+| 3 bộ đếm LAN so với `lan_features.py`, 1.577.408 giây × thiết bị | Lệch 1 dòng (gói có timestamp lùi) |
+| Mô hình v2 chạy trên code mới so với code cũ, 3.228.759 dự đoán | Xác suất và cảnh báo trùng 100% |
+| `--follow` khi pcap (có xoay file) và conntrack đang được ghi, nhanh gấp 40 lần | 8.559/8.559 dự đoán trùng với chế độ đọc file |
+| Ghép phiên quét với phiên SYN flood của cùng một gateway | `BAT scan`, rồi `BAT syn` 4 giây sau khi flood bắt đầu |
+| AddressSanitizer, UBSan trên 3 phiên; 3 triệu frame ngẫu nhiên vào `parse_ethernet_frame` | Không có lỗi |
+
+### 7.2. Kiểm tra trước đó, với mô hình v1 và v2
 
 | Kiểm tra | Kết quả |
 |---|---|
@@ -281,10 +333,13 @@ Một số hằng số nằm trong code thay vì tùy chọn dòng lệnh:
 | `--ct-log` với log nội suy của phiên UDP | 1.200/1.200 giây dùng conntrack; cả hai camera tấn công bị cảnh báo `udp` |
 | Kiểm thử đơn vị (hàng đợi 2 luồng, file đang ghi + xoay file, log conntrack hỏng) | 76/76 đạt |
 | Sau khi dọn code | Cảnh báo trên 4 phiên trong `Data/` và phiên UDP có `--ct-log` trùng với bản trước |
+| 2026-12-22: 13 phiên có conntrack thật mỗi giây (12 DoS, S5), đọc thẳng `conntrack_snapshots.txt` | 27/27 máy tấn công bị cảnh báo đúng loại, 0 báo nhầm (int8 và float32) |
+| 2026-12-22: 7 bộ đếm conntrack so với `conntrack_features.py` trên 13 phiên đó | Trùng 100% số dòng |
+| 2026-12-22: chọn ngưỡng 10 gói/giây trên 68 phiên (mô hình v2) | Đợt báo nhầm trên phiên cũ giảm từ 71 xuống 9, không mất phát hiện nào |
 
 Các công cụ dùng cho những phép kiểm tra này (`model_check`, `unit_tests`, `check_model.py`, `check_pcap_replay.py`) đã được bỏ khỏi thư mục khi dọn code.
 
-Tốc độ một cửa sổ, 1 luồng:
+Tốc độ một cửa sổ, 1 luồng (đo với mô hình 4 đặc trưng):
 
 | Mô hình | Có XNNPACK | Không XNNPACK |
 |---|---|---|
@@ -315,7 +370,10 @@ Trên router chỉ cần thêm gói `libstdcpp`. Chưa build thử bằng SDK th
 ## 9. Hạn chế và điểm chưa kiểm chứng
 
 1. **Chưa chạy trên router hoặc với dữ liệu trực tiếp từ router.** Tốc độ và RAM ở trên đo trên x86.
-2. **Log conntrack theo giây chưa có dữ liệu thật.** Dataset chỉ có bản chụp đầu và cuối phiên, nên `--ct-log` mới được thử với log nội suy tuyến tính. Điều đó chứng minh đường ống chạy đúng, chưa chứng minh phát hiện được UDP trên router thật. Cũng cần xác nhận bộ đếm `packets=` vẫn tăng khi bật PPE hardware offload.
-3. **PPE làm thiếu gói trong pcap** của các luồng đã offload. Dữ liệu train lấy từ `capture.pcap` trên `br-lan`, nên cần bắt gói ở cùng vị trí, với cùng cấu hình offload.
-4. **Chỉ có IPv4**; gói IPv6 bị bỏ, giống notebook.
-5. **Gói có timestamp lùi** qua ranh giới giây được cộng vào giây đang mở (lệch 0,002% dòng so với notebook, không đổi dự đoán).
+2. **Conntrack thật mỗi giây mới được thử trên file đã ghi sẵn**, chưa thử với `--follow` khi router đang gửi. Flood UDP mà máy chủ trả lời từ 10% số gói trở lên vẫn bị bỏ sót, vì luồng không còn được tính là một chiều (mục 5.2).
+3. **Camera có thể bị báo nhầm `scan` khi điện thoại mở xem camera trong LAN.** Lúc đó camera gửi UDP dò đường tới nhiều cổng của điện thoại và bị từ chối, giống quét cổng. Dữ liệu train có ít cảnh này, nên cần thu thêm.
+4. **Laptop chạy phần mềm điều khiển từ xa (TeamViewer)** có thể bị báo nhầm `udp`.
+5. **Dò mật khẩu telnet chậm** (khoảng một kết nối mỗi phút) không được nhận ra.
+6. **PPE làm thiếu gói trong pcap** của các luồng đã offload. Dữ liệu train lấy từ `capture.pcap` trên `br-lan`, nên cần bắt gói ở cùng vị trí, với cùng cấu hình offload.
+7. **Chỉ có IPv4**; gói IPv6 bị bỏ, giống notebook.
+8. **Gói có timestamp lùi** qua ranh giới giây được cộng vào giây đang mở (lệch 0,002% dòng so với notebook, không đổi dự đoán).

@@ -3,7 +3,7 @@ project(iot_guard C CXX)
 
 # Cấu trúc thư mục:
 #   Model/       mô hình .tflite
-#   Data/        dữ liệu thử (pcap + conntrack của 4 phiên holdout)
+#   Data/        dữ liệu thử (pcap + conntrack của 5 phiên không dùng để train)
 #   Incl/        header (.h)
 #   src/         mã nguồn (.cpp)
 #   build/       kết quả build: build/bin/iot_guard

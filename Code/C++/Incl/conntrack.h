@@ -2,12 +2,15 @@
 //
 // Trên router có PPE (hardware offload), luồng UDP flood đi thẳng qua phần cứng nên tcpdump
 // không thấy. Bảng conntrack vẫn thấy luồng và bộ đếm packets= (cần bật nf_conntrack_acct=1).
-// Lớp này đọc bảng mỗi giây, lấy hiệu số packets= của từng luồng UDP đi ra ngoài LAN và
-// tính 4 bộ đếm ct_* giống ct_udp_from_pcap() trong data_processing.ipynb:
+// Lớp này đọc bảng mỗi giây, lấy hiệu số packets= (cả hai chiều) của từng luồng UDP đi ra ngoài LAN và
+// tính 7 bộ đếm ct_*, giống hệt read_conntrack() trong Code/NoteBook/conntrack_features.py:
 //   ct_udp_unrep_pkts   số gói mới của các luồng còn [UNREPLIED]
 //   ct_udp_unrep_flows  số luồng [UNREPLIED] có gói mới
 //   ct_udp_top1_pkts    số gói mới của luồng [UNREPLIED] lớn nhất
 //   ct_udp_new_flows    số luồng UDP mới xuất hiện
+//   ct_udp_oneway_pkts  số gói mới của các luồng gần như một chiều (xem flow_window.h)
+//   ct_udp_out_pkts     số gói đi ra mới của mọi luồng, kể cả luồng đã có trả lời (stream, video)
+//   ct_udp_in_pkts      số gói trả lời mới của mọi luồng
 // CHƯA kiểm tra trên router thật: xem README, mục "Những điểm chưa kiểm chứng".
 #pragma once
 
@@ -16,6 +19,8 @@
 #include <string>
 #include <unordered_map>
 
+#include "flow_window.h"
+
 namespace iotguard {
 
 struct CtCounters {
@@ -23,6 +28,9 @@ struct CtCounters {
     uint32_t unrep_flows = 0;
     uint32_t top1_pkts = 0;
     uint32_t new_flows = 0;
+    uint32_t oneway_pkts = 0;
+    uint32_t out_pkts = 0;
+    uint32_t in_pkts = 0;
 };
 
 class ConntrackPoller {
@@ -48,9 +56,13 @@ private:
         }
     };
     struct Entry {
-        uint64_t packets = 0;
+        uint64_t packets = 0;        // tổng tích lũy chiều đi ở lần thấy gần nhất
+        uint64_t reply_packets = 0;  // tổng tích lũy chiều về
         uint64_t generation = 0;
+        FlowWindow win;
     };
+
+    static constexpr uint64_t kKeepMissing = 60;  // số bản chụp liên tiếp vẫn nhớ một luồng không thấy
 
     bool is_local(uint32_t ip) const;
 
