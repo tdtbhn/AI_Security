@@ -215,7 +215,7 @@ Nếu thiết bị chuyển sang loại tấn công khác khi cảnh báo đang 
 
 Chương trình luôn tính cả 27. Mô hình cũ nhận ít hơn (v2: 16 + 7, v1: 16 + 4 đặc trưng, đều 4 lớp) vẫn chạy được: chương trình chỉ đưa vào các đặc trưng đầu của mỗi nhánh.
 
-Luồng là bộ (IP đích, giao thức, cổng nguồn, cổng đích). Luồng được tính là mới nếu im lặng quá 30 giây. Công thức chép đúng `data_processing.ipynb`, `feature_extraction.ipynb`, `conntrack_features.py` và `lan_features.py` trong `Code/NoteBook/`.
+Luồng là bộ (IP đích, giao thức, cổng nguồn, cổng đích). Luồng được tính là mới nếu im lặng quá 30 giây. Công thức chép đúng `data_processing.ipynb` và `feature_extraction.ipynb` trong `Code/NoteBook/`.
 
 ### 5.3. Mô hình và luật cảnh báo
 
@@ -287,7 +287,7 @@ Một số hằng số nằm trong code thay vì tùy chọn dòng lệnh:
 | Thời gian không có gói thì tự đóng giây | 2 s | `PipelineConfig::idle_advance` |
 | Thời gian chờ trước khi chuyển file | 300 ms | `FollowOptions::switch_grace_ms` |
 | Thời gian im lặng để tính là luồng mới | 30 s | `ExtractorConfig::flow_timeout` |
-| Bộ nhớ của các đặc trưng LAN (phải bằng `MEMORY` trong `lan_features.py`) | 60 s | `FeatureExtractor::kLanMemory` |
+| Bộ nhớ của các đặc trưng LAN (phải bằng `MEMORY` trong `data_processing.ipynb`) | 60 s | `FeatureExtractor::kLanMemory` |
 | Số giây tối đa để chia phần tăng conntrack | 60 | `pipeline.cpp` |
 | Số bản chụp vẫn nhớ một luồng conntrack không thấy (bảng đôi khi bị đọc sót dòng) | 60 | `ConntrackPoller::kKeepMissing` |
 
@@ -316,7 +316,7 @@ Phát lại 126 phiên của bộ dữ liệu, với `--ct-log` ở phiên có c
 | Kiểm tra | Kết quả |
 |---|---|
 | Xác suất int8 và float32 so với TFLite/Keras trong Python, 1.137.798 cửa sổ | Cùng lớp dự đoán 100%. Thêm 89 cửa sổ ở đầu phiên chỉ có trong notebook, vì C++ chưa nhận gói nào để biết IP thuộc máy nào |
-| 3 bộ đếm LAN so với `lan_features.py`, 1.577.408 giây × thiết bị | Lệch 1 dòng (gói có timestamp lùi) |
+| 3 bộ đếm LAN so với `lan_counters` của notebook, 1.577.408 giây × thiết bị | Lệch 1 dòng (gói có timestamp lùi) |
 | Mô hình v2 chạy trên code mới so với code cũ, 3.228.759 dự đoán | Xác suất và cảnh báo trùng 100% |
 | `--follow` khi pcap (có xoay file) và conntrack đang được ghi, nhanh gấp 40 lần | 8.559/8.559 dự đoán trùng với chế độ đọc file |
 | Ghép phiên quét với phiên SYN flood của cùng một gateway | `BAT scan`, rồi `BAT syn` 4 giây sau khi flood bắt đầu |
@@ -334,7 +334,7 @@ Phát lại 126 phiên của bộ dữ liệu, với `--ct-log` ở phiên có c
 | Kiểm thử đơn vị (hàng đợi 2 luồng, file đang ghi + xoay file, log conntrack hỏng) | 76/76 đạt |
 | Sau khi dọn code | Cảnh báo trên 4 phiên trong `Data/` và phiên UDP có `--ct-log` trùng với bản trước |
 | 2026-12-22: 13 phiên có conntrack thật mỗi giây (12 DoS, S5), đọc thẳng `conntrack_snapshots.txt` | 27/27 máy tấn công bị cảnh báo đúng loại, 0 báo nhầm (int8 và float32) |
-| 2026-12-22: 7 bộ đếm conntrack so với `conntrack_features.py` trên 13 phiên đó | Trùng 100% số dòng |
+| 2026-12-22: 7 bộ đếm conntrack so với `read_conntrack` của notebook trên 13 phiên đó | Trùng 100% số dòng |
 | 2026-12-22: chọn ngưỡng 10 gói/giây trên 68 phiên (mô hình v2) | Đợt báo nhầm trên phiên cũ giảm từ 71 xuống 9, không mất phát hiện nào |
 
 Các công cụ dùng cho những phép kiểm tra này (`model_check`, `unit_tests`, `check_model.py`, `check_pcap_replay.py`) đã được bỏ khỏi thư mục khi dọn code.

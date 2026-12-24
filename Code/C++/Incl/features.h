@@ -1,10 +1,8 @@
 // Bộ đếm theo (thiết bị, giây) và 27 đặc trưng của mô hình.
 //
-// Chép đúng logic của các notebook và module trong Code/NoteBook:
-//   data_processing.ipynb    clean_packets, count_per_second, ct_udp_from_pcap
-//   feature_extraction.ipynb make_features
-//   conntrack_features.py    make_ct_features, udp_twoway_from_pcap
-//   lan_features.py          lan_counters, make_lan_features
+// Chép đúng logic của các notebook trong Code/NoteBook:
+//   data_processing.ipynb    clean_packets, count_per_second, ct_udp_from_pcap, udp_twoway_from_pcap, lan_counters
+//   feature_extraction.ipynb make_features, make_lan_features, make_ct_features
 // Khác biệt duy nhất: ở đây mọi thứ được tính theo dòng thời gian (chỉ nhìn quá khứ),
 // còn notebook tính trên cả phiên. Kết quả trùng nhau, vì các bộ đếm chỉ phụ thuộc quá khứ.
 #pragma once
@@ -122,7 +120,7 @@ private:
         double last_seen = 0.0;   // để xóa trạng thái cũ
         bool replied = false;     // UDP: đã có gói chiều ngược lại (giống trạng thái conntrack)
     };
-    static constexpr int64_t kLanMemory = 60;  // MEMORY trong lan_features.py
+    static constexpr int64_t kLanMemory = 60;  // MEMORY trong data_processing.ipynb
     // Một đích trong LAN: IP, giao thức, cổng (cổng -1 thành 0)
     static uint64_t lan_key(uint32_t ip, uint8_t proto, int32_t port) {
         return (uint64_t(ip) << 32) | (uint64_t(proto) << 24) | uint32_t(port + 1);

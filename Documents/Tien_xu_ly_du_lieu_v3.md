@@ -1,6 +1,8 @@
 # Tiền xử lý dữ liệu Data_SmartHome (v3)
 
 > Ngày viết: 23/12/2026. Số liệu lấy từ lần chạy notebook ngày 22/12/2026.
+> Cập nhật 24/12/2026: thêm cách tăng cường mới (bước 9, bước 10, mục 7, mục 8). Mô hình mới chưa được train, nên chưa có kết quả.
+> Cập nhật 24/12/2026: loại laptop thu dữ liệu (`laptop_03`, IP 192.168.1.78) khỏi mọi tập train, val, test (mục 2.2). Số ở mục 2.2–2.4 đã tính lại; các hình vẽ vẫn là của lần chạy trước, còn máy này.
 > Mã nguồn: [data_processing.ipynb](../Code/NoteBook/data_processing.ipynb) (làm sạch, gán nhãn) và [feature_extraction.ipynb](../Code/NoteBook/feature_extraction.ipynb) (đặc trưng, cửa sổ, chia tập).
 
 ## 1. Tóm tắt
@@ -53,16 +55,18 @@ UDP flood chỉ đo được khi có conntrack mỗi giây, nên cửa sổ đư
 - **`main`:** dùng để train, chọn mô hình và kiểm tra. Gồm 30 phiên có conntrack mỗi giây, máy quét trong 3 phiên quét ping, và camera trong 3 phiên có cảnh điện thoại xem camera qua mạng nội bộ.
 - **`old`:** phần còn lại, thu vào những ngày khác. **Không bao giờ dùng để train**, chỉ để kiểm tra.
 
+**Laptop thu dữ liệu không nằm trong nhóm nào.** `laptop_03` (IP 192.168.1.78) SSH vào router để bắt gói, nên không phải thiết bị bình thường trong nhà. Máy này chỉ có nhãn `normal`: loại nó bỏ đi 25.283 cửa sổ `main` và 78.197 cửa sổ `old`, không mất cửa sổ tấn công nào. Các cửa sổ này vẫn còn trong `windows.npz`, nhưng không có trong tập nào của `splits.npz`. Danh sách máy bị loại là `EXCLUDE` ở ô đầu của `feature_extraction.ipynb`.
+
 | Lớp | `main` (cửa sổ) | Tỉ lệ | `old` (cửa sổ) | Tỉ lệ |
 |---|---:|---:|---:|---:|
-| normal | 315.472 | 85,7% | 966.488 | 92,3% |
-| syn | 9.413 | 2,6% | 12.439 | 1,2% |
-| icmp | 9.518 | 2,6% | 16.140 | 1,5% |
-| udp | 9.485 | 2,6% | 0 | 0% |
-| scan | 24.016 | 6,5% | 52.043 | 5,0% |
-| **Tổng** | **367.904** | | **1.047.110** | |
+| normal | 290.189 | 84,7% | 888.291 | 91,7% |
+| syn | 9.413 | 2,7% | 12.439 | 1,3% |
+| icmp | 9.518 | 2,8% | 16.140 | 1,7% |
+| udp | 9.485 | 2,8% | 0 | 0% |
+| scan | 24.016 | 7,0% | 52.043 | 5,4% |
+| **Tổng** | **342.621** | | **968.913** | |
 
-Dữ liệu lệch mạnh về `normal`, giống thực tế. Khi train, mỗi lớp có trọng số `√(số normal / số của lớp)`: khoảng 4,6 cho mỗi loại flood và 3,2 cho `scan`. Không cân bằng hoàn toàn, vì làm vậy mô hình sẽ báo nhầm nhiều.
+Dữ liệu lệch mạnh về `normal`, giống thực tế. Khi train, mỗi lớp có trọng số `√(số normal / số của lớp)`: khoảng 4,4 cho mỗi loại flood và 3,1 cho `scan`. Không cân bằng hoàn toàn, vì làm vậy mô hình sẽ báo nhầm nhiều.
 
 ![Số giờ dữ liệu theo nhãn và loại thiết bị](hinh_tien_xu_ly/1_phan_bo_nhan.png)
 
@@ -75,7 +79,7 @@ Dữ liệu lệch mạnh về `normal`, giống thực tế. Khi train, mỗi l
 | camera_05 | 43.977 | 1.017 | 2.124 | 1.053 | 0 |
 | camera_06 | 45.041 | 1.041 | 1.062 | 1.053 | 0 |
 | gateway | 27.141 | 2.100 | 2.133 | 2.118 | 4.229 |
-| laptop, điện thoại, Android box, thiết bị lạ | 141.666 | 0 | 0 | 0 | 0 |
+| laptop, điện thoại, Android box, thiết bị lạ | 116.383 | 0 | 0 | 0 | 0 |
 
 Chỉ camera và gateway đi tấn công, đúng với mục tiêu bài toán. Vì vậy loại thiết bị **không** được đưa vào mô hình: nếu có, mô hình chỉ cần học "laptop thì luôn bình thường".
 
@@ -83,9 +87,9 @@ Chỉ camera và gateway đi tấn công, đúng với mục tiêu bài toán. V
 
 | Tập | Đơn vị | normal | syn | icmp | udp | scan | Tổng |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| train | 18 | 154.593 | 7.289 | 7.435 | 7.395 | 14.672 | 191.384 |
-| val | 10 | 77.071 | 1.062 | 1.012 | 1.065 | 5.533 | 85.743 |
-| test | 11 | 83.808 | 1.062 | 1.071 | 1.025 | 3.811 | 90.777 |
+| train | 18 | 141.766 | 7.289 | 7.435 | 7.395 | 14.672 | 178.557 |
+| val | 10 | 71.986 | 1.062 | 1.012 | 1.065 | 5.533 | 80.658 |
+| test | 11 | 76.437 | 1.062 | 1.071 | 1.025 | 3.811 | 83.406 |
 
 **Đơn vị chia là cả phiên, không phải từng cửa sổ.** Hai cửa sổ liền nhau trùng nhau 9/10 nội dung ở nhánh A. Nếu trộn ngẫu nhiên, tập test chứa gần như bản sao của tập train và kết quả sẽ đẹp giả. Riêng nhóm Normal có conntrack chỉ có một phiên, nên phiên đó được cắt thành 4 khối thời gian liền nhau.
 
@@ -108,13 +112,14 @@ Môi trường: Python 3.10.12.
 | `matplotlib` | 3.10.8 | Vẽ hình |
 | `tensorflow` / `keras` | 2.20.0 / 3.12.0 | Chuẩn hóa (lớp `Normalization` nằm trong mô hình) và train |
 
-Ba module tự viết, đặt cạnh notebook:
+Mọi hàm tự viết đều nằm ngay trong notebook, không có file `.py` riêng:
 
-| Module | Việc làm |
+| Notebook | Hàm chính |
 |---|---|
-| [conntrack_features.py](../Code/NoteBook/conntrack_features.py) | Đọc conntrack, tính 7 đặc trưng nhánh B |
-| [lan_features.py](../Code/NoteBook/lan_features.py) | Tính 4 đặc trưng quét mạng |
-| [flood_augment.py](../Code/NoteBook/flood_augment.py) | Tăng cường dữ liệu tấn công (chỉ dùng khi train) |
+| [data_processing.ipynb](../Code/NoteBook/data_processing.ipynb) | `read_conntrack` (7 bộ đếm conntrack), `lan_counters` (3 bộ đếm quét mạng) |
+| [feature_extraction.ipynb](../Code/NoteBook/feature_extraction.ipynb) | `make_features`, `make_lan_features` (20 đặc trưng nhánh A), `make_ct_features` (7 đặc trưng nhánh B) |
+| [train_model.ipynb](../Code/NoteBook/train_model.ipynb) | `augment`, `diversify` (tăng cường dữ liệu) |
+| [evaluate_model.ipynb](../Code/NoteBook/evaluate_model.ipynb) | Bản chép của các phép biến đổi, để kiểm tra độ bền. Sửa ở notebook train thì phải sửa cả ở đây |
 
 ## 4. Các bước xử lý
 
@@ -182,9 +187,30 @@ Khoảng 85% số giây `normal` của nhóm `main` không có gói nào gửi r
 
 Mỗi đặc trưng được trừ trung bình rồi chia độ lệch chuẩn. Hai số này tính **chỉ trên tập train**, để thông tin của tập test không lọt vào. Phép chuẩn hóa nằm trong mô hình, nên khi triển khai chỉ cần đưa vào đặc trưng chưa chuẩn hóa.
 
-### Bước 10. Tăng cường dữ liệu tấn công (chỉ khi train)
+Ở lần train mới, hai số này được tính trên **bản tăng cường đầu tiên** của tập train (bước 10), không phải trên dữ liệu gốc. Trong dữ liệu gốc, `avg_size_out` gần như luôn rất nhỏ, độ lệch chuẩn chỉ khoảng 80 byte. Nếu giữ nguyên, một gói 1.400 byte sẽ thành giá trị rất lớn, cách trung bình khoảng 17 lần độ lệch chuẩn. Mô hình v3 vẫn dùng hai số tính trên dữ liệu gốc.
 
-Dữ liệu thật chỉ có flood tốc độ đều và quét rất chậm. Mỗi epoch, cửa sổ tấn công được biến đổi ngẫu nhiên: làm chậm, cho server trả lời một phần nhỏ, ghép thành "vừa bắt đầu", cộng thêm luồng stream thật, đổi tốc độ quét. Cửa sổ `normal` giữ nguyên.
+### Bước 10. Tăng cường dữ liệu (chỉ khi train)
+
+Dữ liệu thật chỉ có flood tốc độ đều, gói nhỏ (SYN khoảng 54 byte, ICMP khoảng 106 byte), và quét rất chậm. Mỗi epoch, cửa sổ được biến đổi ngẫu nhiên từ bản gốc, bằng hai hàm trong [train_model.ipynb](../Code/NoteBook/train_model.ipynb):
+
+1. **`augment`** (đã có ở v3), chỉ cho cửa sổ tấn công: làm chậm, cho server UDP trả lời một phần nhỏ, ghép thành "vừa bắt đầu", cộng thêm luồng stream thật, đổi tốc độ quét, tráo đặc trưng nội bộ.
+2. **`diversify`** (mới), chạy sau `augment`: làm đa dạng hình dạng gói ở nhánh A. Nhánh B không đổi.
+
+Các phép của `diversify`:
+
+| Phép biến đổi | Lớp | Xác suất | Khoảng giá trị | Vì sao |
+|---|---|---|---|---|
+| Thêm payload (`add_payload`) | `syn`, `icmp` | 0,6 | 75%: 0–1.460 byte. 25%: 1.500–65.000 byte, gói bị phân mảnh, tổng không quá 10.000 gói/giây | Flood thu ở nhà chỉ có gói nhỏ, nên v3 bỏ sót flood gói lớn |
+| Đổi cách server trả lời (`answer_flood`) | `syn`, `icmp` | 0,5 | 25% im lặng, 35% trả lời hết, 40% trả lời một phần. Với SYN, một nửa trả lời bằng SYN‑ACK, một nửa bằng RST | Ở nhà, server đáp gần hết SYN và gần như không đáp ping |
+| Đổi máy tấn công (`attacker_stack`) | `syn` | 0,3 bỏ RST; 0,4 dùng lại cổng nguồn | Bỏ hết RST tự sinh; số luồng mới còn 0–100% | Công cụ giả mạo nguồn không gửi RST. Có công cụ dùng lại cổng nguồn |
+| Thêm luồng tải lên (`add_upload`) | mọi lớp, kể cả `normal` | 0,25 | 20–3.000 gói/giây, 500–1.514 byte. Khoảng một nửa bắt đầu giữa cửa sổ | Để mô hình không học "gói lớn = tấn công" |
+| Quét im lặng (`silent_scan`) | `scan` | 0,4, **đang tắt** | Số đích từ chối còn 0 (một nửa số lần) hoặc 0–100%. Chỉ áp dụng khi đã thử từ 30 đích | Có đích không trả lời thay vì từ chối. Bật bằng `SILENT_SCAN` trong [train_model.ipynb](../Code/NoteBook/train_model.ipynb) |
+
+- **Tốc độ flood không được tăng.** `diversify` giữ nguyên số gói SYN hoặc ping mỗi giây; phân mảnh chỉ làm tăng tổng số gói. Phép làm chậm cũ vẫn giữ: xác suất 0,5, chậm tối đa 16 lần, không xuống dưới 5 gói/giây.
+- **Vì sao phải thêm luồng tải lên cho cả `normal`?** Trong 141.766 cửa sổ `normal` của tập train, chỉ 1 cửa sổ có giây cuối vừa gửi gói trung bình trên 400 byte, vừa nhanh hơn 50 gói/giây. Nếu chỉ flood có gói lớn, mô hình sẽ học "gói lớn = tấn công" và báo nhầm khi thiết bị tải dữ liệu lên. Đây là phép duy nhất làm thay đổi cửa sổ `normal`.
+- **Tập val** có thêm một bản tăng cường của các cửa sổ tấn công và 5.000 cửa sổ `normal` có luồng tải lên, để chọn epoch. Dữ liệu test không bị sửa.
+- **Dữ liệu hiệu chỉnh int8** lấy từ chính tập train đã tăng cường (`train_model.ipynb` lưu ra `calib_*.npz`), để khoảng giá trị của bản int8 chứa được gói lớn.
+- **Không trộn dữ liệu ngoài.** Mọi cửa sổ đều bắt đầu từ số đo ở nhà, nhưng phần payload và luồng tải lên là mô phỏng.
 
 ### Cửa sổ khi triển khai
 
@@ -200,7 +226,7 @@ Chương trình C++ giữ đúng cách cắt cửa sổ ở bước 7, để d�
 
 - **Không phải chờ hết cửa sổ.** Sau khi khởi động xong, cảnh báo flood sớm nhất là ở giây tấn công thứ 3. Quét mạng cần gõ đủ nhiều đích mới lộ ra, nên thường mất khoảng 25 giây.
 - **Muốn đổi độ dài cửa sổ** thì phải tạo lại đặc trưng và train lại, vì độ dài gắn liền với file `.tflite`.
-- **C++ chạy đúng mô hình v3** từ ngày 23/12/2026: đủ 27 đặc trưng và 5 lớp như trong tài liệu này.
+- **C++ chạy đúng mô hình v3** từ ngày 23/12/2026: đủ 27 đặc trưng và 5 lớp như trong tài liệu này. Nó vẫn chạy v3 cho tới khi mô hình mới (bước 10) được đánh giá xong.
 
 Mã nguồn: [detector.cpp](../Code/C++/src/detector.cpp).
 
@@ -218,14 +244,14 @@ Cách đọc hai cột số:
 | 1 | `pkts_out` | gói gửi ra | 1 (33) → SYN 125, ICMP 149 | 1,00 SYN, ICMP | Flood làm số gói tăng vọt |
 | 2 | `bytes_out` | byte gửi ra | 66 (7.982) → SYN 6.858, ICMP 15.794 | 1,00 SYN, ICMP | Đi cùng số gói, phân biệt gói nhỏ dồn dập với truyền dữ liệu |
 | 3 | `pkts_in` | gói nhận về | 1 (13) → SYN 61, ICMP 1 | 0,97 SYN | Cho biết traffic một chiều hay hai chiều |
-| 4 | `avg_size_out` | cỡ gói trung bình | 54 (1.158) → SYN 54, ICMP 106 byte | 0,97 ICMP | Flood dùng gói nhỏ, cỡ cố định |
+| 4 | `avg_size_out` | cỡ gói trung bình | 54 (1.158) → SYN 54, ICMP 106 byte | 0,97 ICMP | Flood thu ở nhà dùng gói nhỏ, cỡ cố định. Flood khác có thể dùng gói lớn (mục 7) |
 | 5 | `syn_out` | gói SYN (mở kết nối) | 0 (6) → SYN 65 | 1,00 SYN | Dấu hiệu trực tiếp của SYN flood |
 | 6 | `syn_share` | tỉ lệ SYN trong gói ra | 0 (1,0) → SYN 0,50 | 0,98 SYN | Kết nối bình thường có nhiều gói dữ liệu sau mỗi SYN |
 | 7 | `rst_share` | tỉ lệ RST (hủy kết nối) | 0 (0,67) → SYN 0,48 | 0,97 SYN | Máy flood không định kết nối thật, nên hủy ngay khi server trả lời |
 | 8 | `synack_per_syn` | SYN‑ACK nhận / SYN gửi | 0 (1,0) → SYN 0,99 | 0,93 SYN | Server có đáp lại hay không. Ở dữ liệu này server đáp gần hết |
 | 9 | `icmp_echo_out` | gói ping gửi ra | 1 (1) → ICMP 149 | 1,00 ICMP | Dấu hiệu trực tiếp của ICMP flood |
 | 10 | `echo_share` | tỉ lệ ping trong gói ra | 0,2 (1,0) → ICMP 1,0 | 0,95 ICMP | Khi flood, gần như mọi gói đều là ping |
-| 11 | `reply_per_echo` | ping được trả lời / ping gửi | 1 (1) → ICMP 0 | 0,67 ICMP | Camera ping kiểm tra mạng thì có trả lời, flood thì không |
+| 11 | `reply_per_echo` | ping được trả lời / ping gửi | 1 (1) → ICMP 0 | 0,67 ICMP | Camera ping kiểm tra mạng thì có trả lời, flood thu ở nhà thì không |
 | 12 | `udp_out` | gói UDP thấy trong pcap | 0 (20) → UDP 0 (*) | 0,80 UDP | Thấy phần UDP không bị offload |
 | 13 | `udp_reply_ratio` | UDP nhận / UDP gửi | 0 (1,0) → UDP 0 (*) | 0,52 UDP | UDP có được trả lời không. Yếu ở nhánh này, nhánh B đo tốt hơn |
 | 14 | `top1_share` | phần gói dồn vào một IP | 1 (1) → 1 | 0,90 SYN, ICMP | Flood dồn vào một đích. Chỉ có ý nghĩa khi đi cùng số gói lớn |
@@ -265,7 +291,7 @@ Hình dưới cho thấy vì sao không thể chỉ đếm số gói. Camera đa
 
 ## 6. Vì sao chọn bộ đặc trưng này
 
-1. **Bám theo cơ chế tấn công.** Mỗi lớp có dấu hiệu riêng: SYN dày và bị hủy ngay, ping dày không trả lời, UDP một chiều kéo dài, nhiều đích nội bộ từ chối.
+1. **Bám theo cơ chế tấn công.** Mỗi lớp có dấu hiệu riêng: SYN dày và bị hủy ngay, ping dày và thường không được trả lời, UDP một chiều kéo dài, nhiều đích nội bộ từ chối.
 2. **Số đếm đi cùng tỉ lệ.** Chỉ có số đếm thì truyền video cũng giống flood. Chỉ có tỉ lệ thì một gói ping lẻ cũng giống ICMP flood: trong hình dưới, camera bình thường có `echo_share` bằng 1 đúng ở những giây nó ping kiểm tra mạng.
 3. **Router tính được.** Chỉ cần bộ đếm cho mỗi thiết bị mỗi giây, không đọc nội dung gói, nên dùng được cả với traffic mã hóa.
 4. **Là chuỗi thời gian.** Mô hình thấy được tấn công bắt đầu và kéo dài ra sao, thay vì chỉ nhìn một giây.
@@ -286,7 +312,8 @@ Hình dưới cho thấy vì sao không thể chỉ đếm số gói. Camera đa
 ## 7. Hạn chế cần biết
 
 - **Chưa thử bỏ từng đặc trưng rồi train lại ở v3.** AUC chỉ xét từng đặc trưng một mình, nên chưa chứng minh được đặc trưng nào là bắt buộc. Nếu cần rút gọn, nên thử bỏ trước các đặc trưng yếu: `udp_reply_ratio` (0,52), `ct_new_flows` (0,59), `reply_per_echo` (0,67).
-- **Còn hai đường tắt.** `lan_arp` có AUC 0,89 với cả ba loại flood chỉ vì các phiên flood được thu lúc mạng yên ắng; khi train đã giảm bớt bằng cách tráo đặc trưng nội bộ. `avg_size_out` có thể học theo cỡ gói cố định của công cụ tấn công.
+- **Còn hai đường tắt.** `lan_arp` có AUC 0,89 với cả ba loại flood chỉ vì các phiên flood được thu lúc mạng yên ắng; khi train đã giảm bớt bằng cách tráo đặc trưng nội bộ. `avg_size_out` có thể học theo cỡ gói cố định của công cụ tấn công; bước 10 giảm bớt bằng cách đổi cỡ gói flood và thêm luồng tải lên cho mọi lớp.
+- **Flood gói lớn mới chỉ là mô phỏng.** Trên phần giữ lại của bộ dữ liệu công khai TII‑SSRC‑23, v3 bắt được 15/15 đợt SYN flood gói nhỏ, nhưng chỉ 6/40 đợt SYN/ICMP flood có gói từ 150 byte. Cách tăng cường mới nhằm sửa lỗi này, nhưng chưa được kiểm tra trên flood gói lớn thật. Vẫn cần thu thêm SYN flood và ICMP flood có payload khoảng 500 byte và 1.400 byte.
 - **Dữ liệu từ một nhà,** và chỉ có một phiên Normal vừa có conntrack mỗi giây vừa có camera stream ra ngoài.
 - **Lớp UDP chỉ có 4 phiên, thu cùng ngày 21/12.** Nhóm `old` không có UDP, nên chưa kiểm tra được UDP flood ở ngày khác.
 - **Dò mật khẩu telnet không học được.** Khoảng 70 giây mới có một kết nối, nên máy tấn công trong các phiên này mang nhãn `ignore`.
@@ -302,6 +329,12 @@ Tất cả nằm trong `Data/After_Process/smarthome_v3/`. Thư mục `Data/` kh
 | `features/features_device_second.parquet` | 27 đặc trưng theo (thiết bị, giây) |
 | `features/windows.npz` | `X` (1415014, 10, 20), `X_ct` (1415014, 30, 7), nhãn `y`, trọng số |
 | `features/windows_meta.parquet` | Phiên, thiết bị, thời điểm của từng cửa sổ |
-| `features/splits.npz` | Chỉ số train / val / test, trung bình và độ lệch chuẩn của mỗi cách chia |
+| `features/splits.npz` | Chỉ số train / val / test, trung bình và độ lệch chuẩn của mỗi cách chia. Hai số này tính trên dữ liệu gốc, dùng cho v3; lần train mới tính lại (bước 9) |
+| `models/`, `evaluation/` | Mô hình v3 (seed 42) và kết quả đánh giá v3 |
+| `models_cnn_lstm/tcn_holdout_s44*` | Mô hình v3 đang chạy trong C++ (seed 44), dùng làm mốc so sánh |
+| `models_aug/`, `models_aug/int8/` | Mô hình train với cách tăng cường mới, dữ liệu hiệu chỉnh, và bản int8. Có sau khi chạy lại `train_model.ipynb`, `quantize_model.ipynb` |
+| `evaluation_aug/` | Kết quả đánh giá mô hình mới. Có sau khi chạy lại `evaluate_model.ipynb` |
 
-Chạy lại theo thứ tự `data_processing.ipynb` rồi `feature_extraction.ipynb`. Hai notebook sẽ ghi đè các file trên.
+**Tạo lại dữ liệu:** chạy `data_processing.ipynb` rồi `feature_extraction.ipynb`. Hai notebook sẽ ghi đè các file dữ liệu ở trên, không đụng tới các thư mục mô hình và đánh giá.
+
+**Train với cách tăng cường mới:** chạy [train_model.ipynb](../Code/NoteBook/train_model.ipynb), rồi [quantize_model.ipynb](../Code/NoteBook/quantize_model.ipynb), rồi [evaluate_model.ipynb](../Code/NoteBook/evaluate_model.ipynb). Nếu `splits.npz` có trước khi loại laptop thu dữ liệu (24/12/2026) thì chạy lại `feature_extraction.ipynb` trước; `data_processing.ipynb` không cần chạy lại.

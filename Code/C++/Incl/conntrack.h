@@ -3,7 +3,7 @@
 // Trên router có PPE (hardware offload), luồng UDP flood đi thẳng qua phần cứng nên tcpdump
 // không thấy. Bảng conntrack vẫn thấy luồng và bộ đếm packets= (cần bật nf_conntrack_acct=1).
 // Lớp này đọc bảng mỗi giây, lấy hiệu số packets= (cả hai chiều) của từng luồng UDP đi ra ngoài LAN và
-// tính 7 bộ đếm ct_*, giống hệt read_conntrack() trong Code/NoteBook/conntrack_features.py:
+// tính 7 bộ đếm ct_*, giống hệt read_conntrack() trong Code/NoteBook/data_processing.ipynb:
 //   ct_udp_unrep_pkts   số gói mới của các luồng còn [UNREPLIED]
 //   ct_udp_unrep_flows  số luồng [UNREPLIED] có gói mới
 //   ct_udp_top1_pkts    số gói mới của luồng [UNREPLIED] lớn nhất
