@@ -204,7 +204,6 @@ Các phép của `diversify`:
 | Đổi cách server trả lời (`answer_flood`) | `syn`, `icmp` | 0,5 | 25% im lặng, 35% trả lời hết, 40% trả lời một phần. Với SYN, một nửa trả lời bằng SYN‑ACK, một nửa bằng RST | Ở nhà, server đáp gần hết SYN và gần như không đáp ping |
 | Đổi máy tấn công (`attacker_stack`) | `syn` | 0,3 bỏ RST; 0,4 dùng lại cổng nguồn | Bỏ hết RST tự sinh; số luồng mới còn 0–100% | Công cụ giả mạo nguồn không gửi RST. Có công cụ dùng lại cổng nguồn |
 | Thêm luồng tải lên (`add_upload`) | mọi lớp, kể cả `normal` | 0,25 | 20–3.000 gói/giây, 500–1.514 byte. Khoảng một nửa bắt đầu giữa cửa sổ | Để mô hình không học "gói lớn = tấn công" |
-| Quét im lặng (`silent_scan`) | `scan` | 0,4, **đang tắt** | Số đích từ chối còn 0 (một nửa số lần) hoặc 0–100%. Chỉ áp dụng khi đã thử từ 30 đích | Có đích không trả lời thay vì từ chối. Bật bằng `SILENT_SCAN` trong [train_model.ipynb](../Code/NoteBook/train_model.ipynb) |
 
 - **Tốc độ flood không được tăng.** `diversify` giữ nguyên số gói SYN hoặc ping mỗi giây; phân mảnh chỉ làm tăng tổng số gói. Phép làm chậm cũ vẫn giữ: xác suất 0,5, chậm tối đa 16 lần, không xuống dưới 5 gói/giây.
 - **Vì sao phải thêm luồng tải lên cho cả `normal`?** Trong 141.766 cửa sổ `normal` của tập train, chỉ 1 cửa sổ có giây cuối vừa gửi gói trung bình trên 400 byte, vừa nhanh hơn 50 gói/giây. Nếu chỉ flood có gói lớn, mô hình sẽ học "gói lớn = tấn công" và báo nhầm khi thiết bị tải dữ liệu lên. Đây là phép duy nhất làm thay đổi cửa sổ `normal`.
@@ -320,7 +319,9 @@ Hình dưới cho thấy vì sao không thể chỉ đếm số gói. Camera đa
 
 ## 8. File kết quả và cách chạy lại
 
-Tất cả nằm trong `Data/After_Process/smarthome_v3/`. Thư mục `Data/` không được đưa lên git.
+Dữ liệu và kết quả mô hình nằm ở hai thư mục riêng. Cả hai đều không được đưa lên git.
+
+**Dữ liệu:** `Data/After_Process/smarthome_v3/`
 
 | File | Nội dung |
 |---|---|
@@ -330,10 +331,16 @@ Tất cả nằm trong `Data/After_Process/smarthome_v3/`. Thư mục `Data/` kh
 | `features/windows.npz` | `X` (1415014, 10, 20), `X_ct` (1415014, 30, 7), nhãn `y`, trọng số |
 | `features/windows_meta.parquet` | Phiên, thiết bị, thời điểm của từng cửa sổ |
 | `features/splits.npz` | Chỉ số train / val / test, trung bình và độ lệch chuẩn của mỗi cách chia. Hai số này tính trên dữ liệu gốc, dùng cho v3; lần train mới tính lại (bước 9) |
+
+**Kết quả mô hình:** `Output_Model/smarthome_v3/`
+
+| Thư mục | Nội dung |
+|---|---|
 | `models/`, `evaluation/` | Mô hình v3 (seed 42) và kết quả đánh giá v3 |
 | `models_cnn_lstm/tcn_holdout_s44*` | Mô hình v3 đang chạy trong C++ (seed 44), dùng làm mốc so sánh |
 | `models_aug/`, `models_aug/int8/` | Mô hình train với cách tăng cường mới, dữ liệu hiệu chỉnh, và bản int8. Có sau khi chạy lại `train_model.ipynb`, `quantize_model.ipynb` |
 | `evaluation_aug/` | Kết quả đánh giá mô hình mới. Có sau khi chạy lại `evaluate_model.ipynb` |
+| `export/` | Mô hình v3 đang chạy trong C++ (seed 44), dạng ONNX (`tcn_v3_s44.onnx`) và TensorFlow SavedModel (`tcn_v3_s44_savedmodel/`) |
 
 **Tạo lại dữ liệu:** chạy `data_processing.ipynb` rồi `feature_extraction.ipynb`. Hai notebook sẽ ghi đè các file dữ liệu ở trên, không đụng tới các thư mục mô hình và đánh giá.
 
