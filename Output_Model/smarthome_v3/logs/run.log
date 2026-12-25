@@ -1,0 +1,105 @@
+18:00:32 BAT DAU feature_extraction (25 o)
+18:00:34   feature_extraction: xong o 2/25, 2 s
+18:00:37   feature_extraction: xong o 4/25, 5 s
+18:00:39   feature_extraction: xong o 6/25, 7 s
+18:00:40   feature_extraction: xong o 8/25, 8 s
+18:00:46   feature_extraction: xong o 10/25, 13 s
+18:00:48   feature_extraction: xong o 12/25, 16 s
+18:00:50   feature_extraction: xong o 14/25, 17 s
+18:01:05   feature_extraction: xong o 16/25, 33 s
+18:01:06   feature_extraction: xong o 18/25, 34 s
+18:01:06   feature_extraction: xong o 19/25, 34 s
+18:01:06   feature_extraction: xong o 21/25, 34 s
+18:01:15   feature_extraction: xong o 23/25, 43 s
+18:01:26   feature_extraction: xong o 25/25, 54 s
+18:01:26 XONG feature_extraction, 54 s, da ghi ket qua vao notebook
+18:01:26 BAT DAU train_model (16 o)
+18:01:30   train_model: xong o 2/16, 4 s
+18:01:35   train_model: xong o 4/16, 9 s
+18:01:36   train_model: xong o 6/16, 10 s
+2026-12-22 18:01:36.370353: E external/local_xla/xla/stream_executor/cuda/cuda_platform.cc:51] failed call to cuInit: INTERNAL: CUDA error: Failed call to cuInit: UNKNOWN ERROR (303)
+18:01:36   train_model: xong o 8/16, 10 s
+18:11:51   train_model: xong o 10/16, 625 s
+18:11:51   train_model: xong o 12/16, 625 s
+19:10:55   train_model: xong o 14/16, 4169 s
+19:10:55   train_model: xong o 16/16, 4169 s
+19:10:58 XONG train_model, 4172 s, da ghi ket qua vao notebook
+19:10:58 BAT DAU quantize_model (18 o)
+19:11:02   quantize_model: xong o 2/18, 4 s
+19:11:08   quantize_model: xong o 3/18, 10 s
+19:11:09   quantize_model: xong o 5/18, 10 s
+19:11:09   quantize_model: xong o 7/18, 11 s
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+W0000 00:00:1797941470.639350  701650 tf_tfl_flatbuffer_helpers.cc:364] Ignored output_format.
+W0000 00:00:1797941470.639401  701650 tf_tfl_flatbuffer_helpers.cc:367] Ignored drop_control_dependency.
+I0000 00:00:1797941470.664592  701650 mlir_graph_optimization_pass.cc:437] MLIR V1 optimization pass is not enabled
+fully_quantize: 0, inference_type: 6, input_inference_type: FLOAT32, output_inference_type: FLOAT32
+W0000 00:00:1797941472.865828  701650 tf_tfl_flatbuffer_helpers.cc:364] Ignored output_format.
+W0000 00:00:1797941472.865863  701650 tf_tfl_flatbuffer_helpers.cc:367] Ignored drop_control_dependency.
+W0000 00:00:1797941475.033850  701650 tf_tfl_flatbuffer_helpers.cc:364] Ignored output_format.
+W0000 00:00:1797941475.033903  701650 tf_tfl_flatbuffer_helpers.cc:367] Ignored drop_control_dependency.
+fully_quantize: 0, inference_type: 6, input_inference_type: FLOAT32, output_inference_type: FLOAT32
+W0000 00:00:1797941478.067855  701650 tf_tfl_flatbuffer_helpers.cc:364] Ignored output_format.
+W0000 00:00:1797941478.067900  701650 tf_tfl_flatbuffer_helpers.cc:367] Ignored drop_control_dependency.
+fully_quantize: 0, inference_type: 6, input_inference_type: FLOAT32, output_inference_type: FLOAT32
+W0000 00:00:1797941480.953847  701650 tf_tfl_flatbuffer_helpers.cc:364] Ignored output_format.
+W0000 00:00:1797941480.953890  701650 tf_tfl_flatbuffer_helpers.cc:367] Ignored drop_control_dependency.
+fully_quantize: 0, inference_type: 6, input_inference_type: FLOAT32, output_inference_type: FLOAT32
+W0000 00:00:1797941484.135759  701650 tf_tfl_flatbuffer_helpers.cc:364] Ignored output_format.
+W0000 00:00:1797941484.135791  701650 tf_tfl_flatbuffer_helpers.cc:367] Ignored drop_control_dependency.
+fully_quantize: 0, inference_type: 6, input_inference_type: FLOAT32, output_inference_type: FLOAT32
+W0000 00:00:1797941487.137861  701650 tf_tfl_flatbuffer_helpers.cc:364] Ignored output_format.
+W0000 00:00:1797941487.137944  701650 tf_tfl_flatbuffer_helpers.cc:367] Ignored drop_control_dependency.
+fully_quantize: 0, inference_type: 6, input_inference_type: FLOAT32, output_inference_type: FLOAT32
+W0000 00:00:1797941490.457529  701650 tf_tfl_flatbuffer_helpers.cc:364] Ignored output_format.
+W0000 00:00:1797941490.457567  701650 tf_tfl_flatbuffer_helpers.cc:367] Ignored drop_control_dependency.
+fully_quantize: 0, inference_type: 6, input_inference_type: FLOAT32, output_inference_type: FLOAT32
+W0000 00:00:1797941493.458622  701650 tf_tfl_flatbuffer_helpers.cc:364] Ignored output_format.
+W0000 00:00:1797941493.458659  701650 tf_tfl_flatbuffer_helpers.cc:367] Ignored drop_control_dependency.
+fully_quantize: 0, inference_type: 6, input_inference_type: FLOAT32, output_inference_type: FLOAT32
+W0000 00:00:1797941496.423308  701650 tf_tfl_flatbuffer_helpers.cc:364] Ignored output_format.
+W0000 00:00:1797941496.423343  701650 tf_tfl_flatbuffer_helpers.cc:367] Ignored drop_control_dependency.
+fully_quantize: 0, inference_type: 6, input_inference_type: FLOAT32, output_inference_type: FLOAT32
+W0000 00:00:1797941499.746983  701650 tf_tfl_flatbuffer_helpers.cc:364] Ignored output_format.
+W0000 00:00:1797941499.747022  701650 tf_tfl_flatbuffer_helpers.cc:367] Ignored drop_control_dependency.
+fully_quantize: 0, inference_type: 6, input_inference_type: FLOAT32, output_inference_type: FLOAT32
+19:11:41   quantize_model: xong o 9/18, 42 s
+19:11:41   quantize_model: xong o 11/18, 42 s
+19:11:41   quantize_model: xong o 13/18, 43 s
+19:11:41   quantize_model: xong o 14/18, 43 s
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+19:13:58   quantize_model: xong o 16/18, 179 s
+19:13:58   quantize_model: xong o 18/18, 180 s
+19:13:59 XONG quantize_model, 181 s, da ghi ket qua vao notebook
+19:13:59 BAT DAU evaluate_model (51 o)
+19:14:02   evaluate_model: xong o 2/51, 3 s
+19:14:08   evaluate_model: xong o 4/51, 9 s
+19:14:08   evaluate_model: xong o 5/51, 9 s
+19:14:08   evaluate_model: xong o 7/51, 9 s
+19:14:08   evaluate_model: xong o 9/51, 9 s
+19:14:08   evaluate_model: xong o 11/51, 9 s
+19:14:11   evaluate_model: xong o 13/51, 12 s
+19:14:11   evaluate_model: xong o 14/51, 12 s
+19:14:12   evaluate_model: xong o 16/51, 13 s
+19:14:13   evaluate_model: xong o 18/51, 14 s
+19:14:13   evaluate_model: xong o 19/51, 14 s
+19:14:13   evaluate_model: xong o 21/51, 14 s
+19:14:13   evaluate_model: xong o 22/51, 14 s
+19:14:14   evaluate_model: xong o 24/51, 15 s
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+19:14:18   evaluate_model: xong o 26/51, 19 s
+19:14:24   evaluate_model: xong o 28/51, 25 s
+19:14:24   evaluate_model: xong o 29/51, 25 s
+19:14:24   evaluate_model: xong o 31/51, 25 s
+19:14:24   evaluate_model: xong o 33/51, 25 s
+19:14:57   evaluate_model: xong o 35/51, 57 s
+19:15:00   evaluate_model: xong o 37/51, 61 s
+19:15:03   evaluate_model: xong o 39/51, 64 s
+19:15:04   evaluate_model: xong o 41/51, 64 s
+19:15:04   evaluate_model: xong o 43/51, 64 s
+19:15:04   evaluate_model: xong o 45/51, 65 s
+19:15:05   evaluate_model: xong o 47/51, 66 s
+19:15:05   evaluate_model: xong o 49/51, 66 s
+19:15:05   evaluate_model: xong o 51/51, 66 s
+19:15:08 XONG evaluate_model, 69 s, da ghi ket qua vao notebook
+19:15:08 TAT CA XONG

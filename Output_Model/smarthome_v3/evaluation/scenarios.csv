@@ -1,0 +1,12 @@
+lớp,tình huống,phát hiện (float32),phát hiện (int8),phát hiện (v2)
+syn,dữ liệu gốc,1.0,1.0,1.0
+syn,đang stream,1.0,1.0,1.0
+icmp,dữ liệu gốc,1.0,1.0,1.0
+icmp,đang stream,1.0,1.0,1.0
+udp,dữ liệu gốc,1.0,1.0,1.0
+udp,đang stream,1.0,1.0,1.0
+udp,server trả lời 2%,0.9951219512195122,0.9960975609756098,1.0
+udp,server trả lời 5%,1.0,1.0,1.0
+udp,server trả lời 8%,0.9990243902439024,0.9990243902439024,1.0
+udp,server trả lời 20%,0.0,0.0,0.000975609756097561
+udp,server trả lời 5% + đang stream,1.0,1.0,1.0

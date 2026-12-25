@@ -1,0 +1,83 @@
+{
+  "classes": [
+    "normal",
+    "syn",
+    "icmp",
+    "udp",
+    "scan"
+  ],
+  "features": [
+    "pkts_out",
+    "bytes_out",
+    "pkts_in",
+    "avg_size_out",
+    "syn_out",
+    "syn_share",
+    "rst_share",
+    "synack_per_syn",
+    "icmp_echo_out",
+    "echo_share",
+    "reply_per_echo",
+    "udp_out",
+    "udp_reply_ratio",
+    "top1_share",
+    "n_dst_ip",
+    "newflow_share",
+    "lan_targets",
+    "lan_refused",
+    "lan_refused_share",
+    "lan_arp"
+  ],
+  "ct_features": [
+    "ct_unrep_pps",
+    "ct_unrep_flows",
+    "ct_top1_share",
+    "ct_new_flows",
+    "ct_oneway_pps",
+    "ct_udp_out_pps",
+    "ct_udp_reply_ratio"
+  ],
+  "T": 10,
+  "T_ct": 30,
+  "filters": 32,
+  "batch": 256,
+  "lr": 0.0003,
+  "best_epoch": 18,
+  "split_epochs": 10,
+  "seed": 42,
+  "class_weights_holdout": [
+    1.0,
+    4.605000019073486,
+    4.559999942779541,
+    4.572000026702881,
+    3.246000051498413
+  ],
+  "augment": {
+    "P_ONSET": 0.4,
+    "ONSET_MIN": 2,
+    "P_SLOW": 0.5,
+    "RATE_MAX_DIV": 16,
+    "RATE_MIN": 5,
+    "P_REPLY": 0.4,
+    "MAX_REPLY": 0.08,
+    "P_STREAM": 0.4,
+    "STREAM_PPS": 20,
+    "P_LAN": 0.5,
+    "P_SCALE": 0.5,
+    "SCAN_FASTER": 30,
+    "SCAN_FLOOR": 5,
+    "ARP_FLOOR": 12
+  },
+  "splits_trained": [
+    "holdout",
+    "cv0",
+    "cv1",
+    "cv2",
+    "cv3",
+    "lodo_camera_02",
+    "lodo_camera_04",
+    "lodo_camera_05",
+    "lodo_camera_06",
+    "lodo_gateway"
+  ]
+}

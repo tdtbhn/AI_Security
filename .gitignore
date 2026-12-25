@@ -1,8 +1,6 @@
 # ---- Dữ liệu, kết quả build, thư viện bên thứ 3: không push ----
 # Data/ ở mọi cấp: Data/ (dataset gốc + kết quả xử lý, ~1,5 GB) và Code/C++/Data/ (dữ liệu kiểm thử, 91 MB)
 Data/
-# Mô hình đã train, dự đoán, kết quả đánh giá: tạo lại bằng các notebook trong Code/NoteBook
-/Output_Model/
 # Kết quả build C++ (~1,5 GB), kể cả build-openwrt/ khi cross-compile
 build/
 build-*/

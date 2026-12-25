@@ -1,0 +1,143 @@
+{
+  "classes": [
+    "normal",
+    "syn",
+    "icmp",
+    "udp",
+    "scan"
+  ],
+  "features": [
+    "pkts_out",
+    "bytes_out",
+    "pkts_in",
+    "avg_size_out",
+    "syn_out",
+    "syn_share",
+    "rst_share",
+    "synack_per_syn",
+    "icmp_echo_out",
+    "echo_share",
+    "reply_per_echo",
+    "udp_out",
+    "udp_reply_ratio",
+    "top1_share",
+    "n_dst_ip",
+    "newflow_share",
+    "lan_targets",
+    "lan_refused",
+    "lan_refused_share",
+    "lan_arp"
+  ],
+  "ct_features": [
+    "ct_unrep_pps",
+    "ct_unrep_flows",
+    "ct_top1_share",
+    "ct_new_flows",
+    "ct_oneway_pps",
+    "ct_udp_out_pps",
+    "ct_udp_reply_ratio"
+  ],
+  "io": "float32 in / float32 out, int8 inside (TFLITE_BUILTINS_INT8)",
+  "n_calib_per_class": 500,
+  "input_quantization": {
+    "pcap": {
+      "scale": 0.04106813669204712,
+      "zero_point": -128
+    },
+    "conntrack": {
+      "scale": 0.026732297614216805,
+      "zero_point": -128
+    }
+  },
+  "ops": {
+    "ADD": 33,
+    "MUL": 23,
+    "MEAN": 14,
+    "RESHAPE": 11,
+    "QUANTIZE": 9,
+    "EXPAND_DIMS": 9,
+    "CONV_2D": 9,
+    "DEQUANTIZE": 8,
+    "PAD": 7,
+    "SQUARED_DIFFERENCE": 7,
+    "NEG": 7,
+    "RSQRT": 7,
+    "SPACE_TO_BATCH_ND": 5,
+    "BATCH_TO_SPACE_ND": 5,
+    "STRIDED_SLICE": 4,
+    "SUB": 2,
+    "SHAPE": 2,
+    "PACK": 2,
+    "FULLY_CONNECTED": 2,
+    "CONCATENATION": 1,
+    "SOFTMAX": 1
+  },
+  "sizes_kb": {
+    "holdout": {
+      "keras (KB)": 432.8,
+      "int8 (KB)": 71.2,
+      "float32 tflite (KB)": 118.7
+    },
+    "cv0": {
+      "keras (KB)": 432.9,
+      "int8 (KB)": 71.2,
+      "float32 tflite (KB)": NaN
+    },
+    "cv1": {
+      "keras (KB)": 432.9,
+      "int8 (KB)": 71.2,
+      "float32 tflite (KB)": NaN
+    },
+    "cv2": {
+      "keras (KB)": 432.9,
+      "int8 (KB)": 71.2,
+      "float32 tflite (KB)": NaN
+    },
+    "cv3": {
+      "keras (KB)": 432.9,
+      "int8 (KB)": 71.2,
+      "float32 tflite (KB)": NaN
+    },
+    "lodo_camera_02": {
+      "keras (KB)": 432.9,
+      "int8 (KB)": 71.2,
+      "float32 tflite (KB)": NaN
+    },
+    "lodo_camera_04": {
+      "keras (KB)": 432.9,
+      "int8 (KB)": 71.2,
+      "float32 tflite (KB)": NaN
+    },
+    "lodo_camera_05": {
+      "keras (KB)": 432.9,
+      "int8 (KB)": 71.2,
+      "float32 tflite (KB)": NaN
+    },
+    "lodo_camera_06": {
+      "keras (KB)": 432.9,
+      "int8 (KB)": 71.2,
+      "float32 tflite (KB)": NaN
+    },
+    "lodo_gateway": {
+      "keras (KB)": 432.9,
+      "int8 (KB)": 71.5,
+      "float32 tflite (KB)": NaN
+    }
+  },
+  "latency_us_1thread": {
+    "float32 tflite": 53.2,
+    "int8 tflite": 164.0
+  },
+  "quantized_splits": [
+    "holdout",
+    "cv0",
+    "cv1",
+    "cv2",
+    "cv3",
+    "lodo_camera_02",
+    "lodo_camera_04",
+    "lodo_camera_05",
+    "lodo_camera_06",
+    "lodo_gateway"
+  ]
+}

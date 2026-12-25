@@ -1,0 +1,82 @@
+session_id,device_id,trễ (s),split,label,tốc độ flood
+A1_dos_udp_camera_rep2_2026-12-21,camera_02,3.0,cv0,udp,gốc
+A2_dos_icmp_gateway_rep1_2026-12-21,gateway_14,3.0,cv0,icmp,gốc
+A3_dos_syn_camera_rep2_2026-12-21,camera_04,3.0,cv0,syn,gốc
+A1_dos_udp_camera_rep2_2026-12-21,camera_02,3.0,cv0,udp,chậm 4 lần
+A2_dos_icmp_gateway_rep1_2026-12-21,gateway_14,3.0,cv0,icmp,chậm 4 lần
+A3_dos_syn_camera_rep2_2026-12-21,camera_04,3.0,cv0,syn,chậm 4 lần
+A1_dos_udp_camera_rep2_2026-12-21,camera_02,3.0,cv0,udp,chậm 8 lần
+A2_dos_icmp_gateway_rep1_2026-12-21,gateway_14,3.0,cv0,icmp,chậm 8 lần
+A3_dos_syn_camera_rep2_2026-12-21,camera_04,3.0,cv0,syn,chậm 8 lần
+A1_dos_udp_gateway_rep1_2026-12-21,gateway_14,3.0,cv1,udp,gốc
+A2_dos_icmp_camera_rep2_2026-12-21,camera_02,3.0,cv1,icmp,gốc
+A3_dos_syn_gateway_rep1_2026-12-21,gateway_14,3.0,cv1,syn,gốc
+A1_dos_udp_gateway_rep1_2026-12-21,gateway_14,3.0,cv1,udp,chậm 4 lần
+A2_dos_icmp_camera_rep2_2026-12-21,camera_02,3.0,cv1,icmp,chậm 4 lần
+A3_dos_syn_gateway_rep1_2026-12-21,gateway_14,3.0,cv1,syn,chậm 4 lần
+A1_dos_udp_gateway_rep1_2026-12-21,gateway_14,3.0,cv1,udp,chậm 8 lần
+A2_dos_icmp_camera_rep2_2026-12-21,camera_02,3.0,cv1,icmp,chậm 8 lần
+A3_dos_syn_gateway_rep1_2026-12-21,gateway_14,3.0,cv1,syn,chậm 8 lần
+A4_ddos_udp_rep1_2026-12-21,camera_02,3.0,cv2,udp,gốc
+A4_ddos_udp_rep1_2026-12-21,camera_04,3.0,cv2,udp,gốc
+A5_ddos_icmp_rep1_2026-12-21,camera_04,3.0,cv2,icmp,gốc
+A5_ddos_icmp_rep1_2026-12-21,camera_05,3.0,cv2,icmp,gốc
+A6_ddos_syn_rep1_2026-12-21,camera_02,3.0,cv2,syn,gốc
+A6_ddos_syn_rep1_2026-12-21,camera_04,3.0,cv2,syn,gốc
+A4_ddos_udp_rep1_2026-12-21,camera_02,3.0,cv2,udp,chậm 4 lần
+A4_ddos_udp_rep1_2026-12-21,camera_04,3.0,cv2,udp,chậm 4 lần
+A5_ddos_icmp_rep1_2026-12-21,camera_04,3.0,cv2,icmp,chậm 4 lần
+A5_ddos_icmp_rep1_2026-12-21,camera_05,3.0,cv2,icmp,chậm 4 lần
+A6_ddos_syn_rep1_2026-12-21,camera_02,3.0,cv2,syn,chậm 4 lần
+A6_ddos_syn_rep1_2026-12-21,camera_04,3.0,cv2,syn,chậm 4 lần
+A4_ddos_udp_rep1_2026-12-21,camera_02,3.0,cv2,udp,chậm 8 lần
+A4_ddos_udp_rep1_2026-12-21,camera_04,3.0,cv2,udp,chậm 8 lần
+A5_ddos_icmp_rep1_2026-12-21,camera_04,3.0,cv2,icmp,chậm 8 lần
+A5_ddos_icmp_rep1_2026-12-21,camera_05,3.0,cv2,icmp,chậm 8 lần
+A6_ddos_syn_rep1_2026-12-21,camera_02,3.0,cv2,syn,chậm 8 lần
+A6_ddos_syn_rep1_2026-12-21,camera_04,3.0,cv2,syn,chậm 8 lần
+A4_ddos_udp_rep2_2026-12-21,camera_02,3.0,cv3,udp,gốc
+A4_ddos_udp_rep2_2026-12-21,camera_04,3.0,cv3,udp,gốc
+A4_ddos_udp_rep2_2026-12-21,camera_05,3.0,cv3,udp,gốc
+A4_ddos_udp_rep2_2026-12-21,camera_06,3.0,cv3,udp,gốc
+A4_ddos_udp_rep2_2026-12-21,gateway_14,3.0,cv3,udp,gốc
+A5_ddos_icmp_rep2_2026-12-21,camera_02,3.0,cv3,icmp,gốc
+A5_ddos_icmp_rep2_2026-12-21,camera_04,3.0,cv3,icmp,gốc
+A5_ddos_icmp_rep2_2026-12-21,camera_05,3.0,cv3,icmp,gốc
+A5_ddos_icmp_rep2_2026-12-21,camera_06,3.0,cv3,icmp,gốc
+A5_ddos_icmp_rep2_2026-12-21,gateway_14,3.0,cv3,icmp,gốc
+A6_ddos_syn_rep2_2026-12-21,camera_02,3.0,cv3,syn,gốc
+A6_ddos_syn_rep2_2026-12-21,camera_04,3.0,cv3,syn,gốc
+A6_ddos_syn_rep2_2026-12-21,camera_05,3.0,cv3,syn,gốc
+A6_ddos_syn_rep2_2026-12-21,camera_06,3.0,cv3,syn,gốc
+A6_ddos_syn_rep2_2026-12-21,gateway_14,3.0,cv3,syn,gốc
+A4_ddos_udp_rep2_2026-12-21,camera_02,3.0,cv3,udp,chậm 4 lần
+A4_ddos_udp_rep2_2026-12-21,camera_04,3.0,cv3,udp,chậm 4 lần
+A4_ddos_udp_rep2_2026-12-21,camera_05,3.0,cv3,udp,chậm 4 lần
+A4_ddos_udp_rep2_2026-12-21,camera_06,3.0,cv3,udp,chậm 4 lần
+A4_ddos_udp_rep2_2026-12-21,gateway_14,3.0,cv3,udp,chậm 4 lần
+A5_ddos_icmp_rep2_2026-12-21,camera_02,3.0,cv3,icmp,chậm 4 lần
+A5_ddos_icmp_rep2_2026-12-21,camera_04,3.0,cv3,icmp,chậm 4 lần
+A5_ddos_icmp_rep2_2026-12-21,camera_05,3.0,cv3,icmp,chậm 4 lần
+A5_ddos_icmp_rep2_2026-12-21,camera_06,3.0,cv3,icmp,chậm 4 lần
+A5_ddos_icmp_rep2_2026-12-21,gateway_14,3.0,cv3,icmp,chậm 4 lần
+A6_ddos_syn_rep2_2026-12-21,camera_02,3.0,cv3,syn,chậm 4 lần
+A6_ddos_syn_rep2_2026-12-21,camera_04,3.0,cv3,syn,chậm 4 lần
+A6_ddos_syn_rep2_2026-12-21,camera_05,3.0,cv3,syn,chậm 4 lần
+A6_ddos_syn_rep2_2026-12-21,camera_06,3.0,cv3,syn,chậm 4 lần
+A6_ddos_syn_rep2_2026-12-21,gateway_14,3.0,cv3,syn,chậm 4 lần
+A4_ddos_udp_rep2_2026-12-21,camera_02,3.0,cv3,udp,chậm 8 lần
+A4_ddos_udp_rep2_2026-12-21,camera_04,3.0,cv3,udp,chậm 8 lần
+A4_ddos_udp_rep2_2026-12-21,camera_05,3.0,cv3,udp,chậm 8 lần
+A4_ddos_udp_rep2_2026-12-21,camera_06,3.0,cv3,udp,chậm 8 lần
+A4_ddos_udp_rep2_2026-12-21,gateway_14,3.0,cv3,udp,chậm 8 lần
+A5_ddos_icmp_rep2_2026-12-21,camera_02,3.0,cv3,icmp,chậm 8 lần
+A5_ddos_icmp_rep2_2026-12-21,camera_04,3.0,cv3,icmp,chậm 8 lần
+A5_ddos_icmp_rep2_2026-12-21,camera_05,3.0,cv3,icmp,chậm 8 lần
+A5_ddos_icmp_rep2_2026-12-21,camera_06,3.0,cv3,icmp,chậm 8 lần
+A5_ddos_icmp_rep2_2026-12-21,gateway_14,3.0,cv3,icmp,chậm 8 lần
+A6_ddos_syn_rep2_2026-12-21,camera_02,3.0,cv3,syn,chậm 8 lần
+A6_ddos_syn_rep2_2026-12-21,camera_04,3.0,cv3,syn,chậm 8 lần
+A6_ddos_syn_rep2_2026-12-21,camera_05,3.0,cv3,syn,chậm 8 lần
+A6_ddos_syn_rep2_2026-12-21,camera_06,3.0,cv3,syn,chậm 8 lần
+A6_ddos_syn_rep2_2026-12-21,gateway_14,3.0,cv3,syn,chậm 8 lần
