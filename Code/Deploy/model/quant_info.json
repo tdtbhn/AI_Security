@@ -1,0 +1,83 @@
+{
+  "version": "v3",
+  "source": "Code/NoteBook/cnn_lstm_train.py --arch tcn --split holdout --seed 44",
+  "best_epoch": 17,
+  "val_macro_f1": 0.9871,
+  "classes": [
+    "normal",
+    "syn",
+    "icmp",
+    "udp",
+    "scan"
+  ],
+  "features": [
+    "pkts_out",
+    "bytes_out",
+    "pkts_in",
+    "avg_size_out",
+    "syn_out",
+    "syn_share",
+    "rst_share",
+    "synack_per_syn",
+    "icmp_echo_out",
+    "echo_share",
+    "reply_per_echo",
+    "udp_out",
+    "udp_reply_ratio",
+    "top1_share",
+    "n_dst_ip",
+    "newflow_share",
+    "lan_targets",
+    "lan_refused",
+    "lan_refused_share",
+    "lan_arp"
+  ],
+  "ct_features": [
+    "ct_unrep_pps",
+    "ct_unrep_flows",
+    "ct_top1_share",
+    "ct_new_flows",
+    "ct_oneway_pps",
+    "ct_udp_out_pps",
+    "ct_udp_reply_ratio"
+  ],
+  "io": "float32 in / float32 out, int8 inside (TFLITE_BUILTINS_INT8)",
+  "n_calib_per_class": 500,
+  "input_quantization": {
+    "pcap": {
+      "scale": 0.04106813669204712,
+      "zero_point": -128
+    },
+    "conntrack": {
+      "scale": 0.026732297614216805,
+      "zero_point": -128
+    }
+  },
+  "ops": {
+    "ADD": 33,
+    "MUL": 23,
+    "MEAN": 14,
+    "RESHAPE": 11,
+    "QUANTIZE": 9,
+    "EXPAND_DIMS": 9,
+    "CONV_2D": 9,
+    "DEQUANTIZE": 8,
+    "PAD": 7,
+    "NEG": 7,
+    "SQUARED_DIFFERENCE": 7,
+    "RSQRT": 7,
+    "SPACE_TO_BATCH_ND": 5,
+    "BATCH_TO_SPACE_ND": 5,
+    "STRIDED_SLICE": 4,
+    "SUB": 2,
+    "SHAPE": 2,
+    "PACK": 2,
+    "FULLY_CONNECTED": 2,
+    "CONCATENATION": 1,
+    "SOFTMAX": 1
+  },
+  "sizes_kb": {
+    "int8 (KB)": 69.4,
+    "float32 tflite (KB)": 116.8
+  }
+}
