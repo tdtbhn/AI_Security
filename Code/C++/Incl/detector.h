@@ -1,6 +1,6 @@
 // Ghép bộ đếm theo giây thành cửa sổ, chạy mô hình và áp luật cảnh báo.
 //
-// Cửa sổ: nhánh A lấy 10 giây cuối, nhánh B lấy 30 giây cuối. Giống feature_extraction.ipynb,
+// Cửa sổ: nhánh A lấy 10 giây cuối, nhánh B lấy 30 giây cuối. Giống data_processing.ipynb,
 // chỉ dự đoán khi thiết bị đã có đủ 30 giây LIÊN TIẾP.
 // Cảnh báo: bật khi k giây liên tiếp đều bị dự đoán là tấn công (argmax khác normal), giống
 // alarm_table() trong evaluate_model.ipynb (mặc định k = 3), VÀ thỏa điều kiện của lớp đang dự đoán
@@ -45,7 +45,7 @@ struct Prediction {
 
 class Detector {
 public:
-    Detector(TfliteModel& model, DetectorConfig cfg);
+    Detector(Model& model, DetectorConfig cfg);
 
     // Nhận mọi dòng của một giây đã đóng. Trả về dự đoán của những thiết bị đã đủ lịch sử.
     // Tham chiếu trả về có hiệu lực tới lần gọi kế tiếp.
@@ -72,7 +72,7 @@ private:
         int alarm_cls = 0;  // loại đang cảnh báo; 0 = không có cảnh báo
     };
 
-    TfliteModel& model_;
+    Model& model_;
     DetectorConfig cfg_;
     int L_;
     std::unordered_map<uint64_t, History> hist_;

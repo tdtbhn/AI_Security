@@ -2,12 +2,12 @@ cmake_minimum_required(VERSION 3.16)
 project(iot_guard C CXX)
 
 # Cấu trúc thư mục:
-#   Model/       mô hình .tflite
+#   Model/       mô hình .onnx và .tflite
 #   Data/        dữ liệu thử (pcap + conntrack của 5 phiên không dùng để train)
 #   Incl/        header (.h)
 #   src/         mã nguồn (.cpp)
 #   build/       kết quả build: build/bin/iot_guard
-#   thirdparty/  thư viện bên thứ 3 (mã nguồn TensorFlow v2.20.0)
+#   thirdparty/  thư viện bên thứ 3 (mã nguồn TensorFlow v2.20.0, ONNX Runtime 1.23.2 dựng sẵn)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -31,12 +31,24 @@ add_compile_definitions(TF_MAJOR_VERSION=2 TF_MINOR_VERSION=20 TF_PATCH_VERSION=
 add_subdirectory("${TENSORFLOW_SOURCE_DIR}/tensorflow/lite"
                  "${CMAKE_BINARY_DIR}/tensorflow-lite" EXCLUDE_FROM_ALL)
 
+# ONNX Runtime: bản dựng sẵn cho máy đang build. Không có bản cho musl/MIPS, nên khi cross-compile phải tắt.
+option(IOTGUARD_ONNX "Chạy được mô hình .onnx" ON)
+if(IOTGUARD_ONNX)
+  set(ONNXRUNTIME_DIR "${IOTGUARD_DIR}/thirdparty/onnxruntime" CACHE PATH "Thư mục đã giải nén của ONNX Runtime")
+  find_library(ONNXRUNTIME_LIB onnxruntime PATHS "${ONNXRUNTIME_DIR}/lib" NO_DEFAULT_PATH)
+  if(NOT ONNXRUNTIME_LIB)
+    message(FATAL_ERROR "Không thấy ONNX Runtime trong ${ONNXRUNTIME_DIR}. "
+                        "Tải theo mục 3 của README.md, hoặc thêm -DIOTGUARD_ONNX=OFF để chỉ dùng .tflite.")
+  endif()
+endif()
+
 add_executable(iot_guard
   src/main.cpp
   src/types.cpp
   src/packet_parser.cpp
   src/features.cpp
   src/model.cpp
+  src/model_tflite.cpp
   src/detector.cpp
   src/conntrack.cpp
   src/ct_log.cpp
@@ -50,3 +62,9 @@ target_compile_options(iot_guard PRIVATE "SHELL:-iquote ${IOTGUARD_DIR}/Incl" -W
 set(THREADS_PREFER_PTHREAD_FLAG ON)
 find_package(Threads REQUIRED)
 target_link_libraries(iot_guard PRIVATE tensorflow-lite Threads::Threads)
+if(IOTGUARD_ONNX)
+  target_sources(iot_guard PRIVATE src/model_onnx.cpp)
+  target_compile_definitions(iot_guard PRIVATE IOTGUARD_ONNX)
+  target_include_directories(iot_guard SYSTEM PRIVATE "${ONNXRUNTIME_DIR}/include")
+  target_link_libraries(iot_guard PRIVATE "${ONNXRUNTIME_LIB}")
+endif()

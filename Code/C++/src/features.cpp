@@ -6,7 +6,7 @@
 namespace iotguard {
 
 void compute_features(const SecondCounters& c, float pcap[kNumPcapFeatures], float ct[kNumCtFeatures]) {
-    // Mẫu số max(·, 1) chứ không phải +1, giống notebook feature_extraction.
+    // Mẫu số max(·, 1) chứ không phải +1, giống pcap_features() của notebook.
     const double p = std::max<double>(c.pkts_out, 1.0);
     auto clip2 = [](double v) { return std::min(v, 2.0); };
     pcap[0] = float(std::log1p(double(c.pkts_out)));
@@ -84,7 +84,7 @@ void FeatureExtractor::on_packet(const PacketInfo& p, const EmitFn& emit) {
         return;
     }
 
-    // clean_packets(): bỏ traffic của máy điều khiển và phiên SSH vào router
+    // split_directions(): bỏ traffic của máy điều khiển và phiên SSH vào router
     if (drop_mac_.count(src) || drop_mac_.count(dst)) return;
     if (cfg_.drop_router_ssh && p.proto == 6 && (p.sport == 22 || p.dport == 22) &&
         (p.ip_src == cfg_.router_ip || p.ip_dst == cfg_.router_ip))
@@ -135,7 +135,7 @@ void FeatureExtractor::count_out(Device& d, const PacketInfo& p) {
     f.last_seen = p.ts;
 
     if (p.proto == 17) {
-        // ct_udp_from_pcap(): gói UDP đi ra khi luồng chưa có gói chiều ngược lại = [UNREPLIED]
+        // ct_from_pcap(): gói UDP đi ra khi luồng chưa có gói chiều ngược lại = [UNREPLIED]
         if (is_new) c.ct_udp_new_flows += 1;
         d.udp_sec[key].out += 1;
         if (!f.replied) {

@@ -1,0 +1,73 @@
+mô hình,lớp,tình huống,payload (byte),recall,phát hiện
+float32,syn,như đã thu,0,1.0,1.0
+int8,syn,như đã thu,0,1.0,1.0
+v3,syn,như đã thu,0,1.0,1.0
+float32,syn,như đã thu,100,1.0,1.0
+int8,syn,như đã thu,100,1.0,1.0
+v3,syn,như đã thu,100,1.0,1.0
+float32,syn,như đã thu,300,1.0,1.0
+int8,syn,như đã thu,300,1.0,1.0
+v3,syn,như đã thu,300,1.0,1.0
+float32,syn,như đã thu,600,1.0,1.0
+int8,syn,như đã thu,600,1.0,1.0
+v3,syn,như đã thu,600,1.0,1.0
+float32,syn,như đã thu,1000,1.0,1.0
+int8,syn,như đã thu,1000,1.0,1.0
+v3,syn,như đã thu,1000,1.0,1.0
+float32,syn,như đã thu,1400,1.0,1.0
+int8,syn,như đã thu,1400,1.0,1.0
+v3,syn,như đã thu,1400,1.0,1.0
+float32,syn,như đã thu,5000,1.0,1.0
+int8,syn,như đã thu,5000,1.0,1.0
+v3,syn,như đã thu,5000,0.0009372071227741331,0.0009372071227741331
+float32,syn,như đã thu,20000,1.0,1.0
+int8,syn,như đã thu,20000,1.0,1.0
+v3,syn,như đã thu,20000,0.0,0.0
+float32,syn,server trả lời SYN-ACK,0,1.0,1.0
+int8,syn,server trả lời SYN-ACK,0,1.0,1.0
+v3,syn,server trả lời SYN-ACK,0,1.0,1.0
+float32,syn,server trả lời SYN-ACK,1000,1.0,1.0
+int8,syn,server trả lời SYN-ACK,1000,1.0,1.0
+v3,syn,server trả lời SYN-ACK,1000,1.0,1.0
+float32,syn,server trả lời RST,0,1.0,1.0
+int8,syn,server trả lời RST,0,1.0,1.0
+v3,syn,server trả lời RST,0,1.0,1.0
+float32,syn,server trả lời RST,1000,1.0,1.0
+int8,syn,server trả lời RST,1000,1.0,1.0
+v3,syn,server trả lời RST,1000,1.0,1.0
+float32,syn,máy tấn công không gửi RST,0,1.0,1.0
+int8,syn,máy tấn công không gửi RST,0,1.0,1.0
+v3,syn,máy tấn công không gửi RST,0,1.0,1.0
+float32,syn,máy tấn công không gửi RST,1000,1.0,1.0
+int8,syn,máy tấn công không gửi RST,1000,1.0,1.0
+v3,syn,máy tấn công không gửi RST,1000,0.3917525773195876,0.3917525773195876
+float32,icmp,như đã thu,0,1.0,1.0
+int8,icmp,như đã thu,0,1.0,1.0
+v3,icmp,như đã thu,0,1.0,1.0
+float32,icmp,như đã thu,100,1.0,1.0
+int8,icmp,như đã thu,100,1.0,1.0
+v3,icmp,như đã thu,100,1.0,1.0
+float32,icmp,như đã thu,300,1.0,1.0
+int8,icmp,như đã thu,300,1.0,1.0
+v3,icmp,như đã thu,300,1.0,1.0
+float32,icmp,như đã thu,600,1.0,1.0
+int8,icmp,như đã thu,600,1.0,1.0
+v3,icmp,như đã thu,600,1.0,1.0
+float32,icmp,như đã thu,1000,1.0,1.0
+int8,icmp,như đã thu,1000,1.0,1.0
+v3,icmp,như đã thu,1000,1.0,1.0
+float32,icmp,như đã thu,1400,1.0,1.0
+int8,icmp,như đã thu,1400,1.0,1.0
+v3,icmp,như đã thu,1400,1.0,1.0
+float32,icmp,như đã thu,5000,1.0,1.0
+int8,icmp,như đã thu,5000,1.0,1.0
+v3,icmp,như đã thu,5000,1.0,1.0
+float32,icmp,như đã thu,20000,1.0,1.0
+int8,icmp,như đã thu,20000,1.0,1.0
+v3,icmp,như đã thu,20000,0.9990167158308751,0.9990167158308751
+float32,icmp,server trả lời echo reply,0,1.0,1.0
+int8,icmp,server trả lời echo reply,0,1.0,1.0
+v3,icmp,server trả lời echo reply,0,1.0,1.0
+float32,icmp,server trả lời echo reply,1000,1.0,1.0
+int8,icmp,server trả lời echo reply,1000,1.0,1.0
+v3,icmp,server trả lời echo reply,1000,0.9744346116027532,0.9744346116027532

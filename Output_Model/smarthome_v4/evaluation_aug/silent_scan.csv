@@ -1,0 +1,7 @@
+tình huống,mô hình,recall,phát hiện
+đích từ chối như đã thu,float32,1.0,1.0
+đích từ chối như đã thu,int8,1.0,1.0
+đích từ chối như đã thu,v3,1.0,1.0
+đích im lặng,float32,0.0,0.0
+đích im lặng,int8,0.0,0.0
+đích im lặng,v3,0.0,0.0

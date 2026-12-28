@@ -2,10 +2,10 @@
 
 Chương trình C++ phát hiện **thiết bị IoT trong mạng nhà đang flood ra một máy chủ bên ngoài** (DoS chiều đi) **hoặc đang quét mạng LAN**. Mỗi thiết bị được xét riêng. Đầu vào là dữ liệu lấy từ router: file pcap (tcpdump) và log bảng conntrack. Đầu ra là sự kiện cảnh báo theo từng thiết bị, gồm loại tấn công: `syn`, `icmp`, `udp` hoặc `scan`.
 
-Mô hình là mạng TCN hai nhánh, train trong các notebook của dự án và chạy bằng TensorFlow Lite C++ (v2.20.0). Phần xử lý chạy trên 5 luồng pthread.
+Mô hình là mạng TCN hai nhánh, train trong các notebook của dự án và chạy bằng ONNX Runtime (v1.23.2) hoặc TensorFlow Lite (v2.20.0): chương trình chọn theo đuôi file mô hình. Phần xử lý chạy trên 5 luồng pthread.
 
 ```
-pcap ───────────► bộ đếm theo (thiết bị, giây) ──► 27 đặc trưng ──► cửa sổ 10 s / 30 s ──► TFLite ──► luật k giây + ngưỡng gói/giây ──► cảnh báo
+pcap ───────────► bộ đếm theo (thiết bị, giây) ──► 27 đặc trưng ──► cửa sổ 10 s / 30 s ──► mô hình ──► luật k giây + ngưỡng gói/giây ──► cảnh báo
 log conntrack ──┘ (nhánh UDP; không có thì đếm từ pcap)
 ```
 
@@ -21,16 +21,30 @@ log conntrack ──┘ (nhánh UDP; không có thì đếm từ pcap)
 | CMake | ≥ 3.16 | 3.22.1 |
 | Trình biên dịch | g++ ≥ 9 (C++17) | g++ 11.4 |
 | TensorFlow | Mã nguồn **v2.20.0** trong `thirdparty/tensorflow` (cùng bản đã dùng để convert `.tflite`) | |
+| ONNX Runtime | Bản dựng sẵn **v1.23.2** trong `thirdparty/onnxruntime`. Không cần nếu build với `-DIOTGUARD_ONNX=OFF` | Linux x64 |
 | Mạng | Cần Internet ở lần build đầu: CMake của TFLite tự tải abseil, eigen, flatbuffers, XNNPACK... | |
 
 Không cần libpcap: chương trình tự đọc định dạng pcap.
 
 ### Chạy
 
-- **Mô hình**: `Model/holdout_int8.tflite` (69 KB) hoặc `Model/holdout_float32.tflite` (117 KB). Đây là mô hình **v3** train ngày 2026-12-22 (TCN, seed 44): 20 đặc trưng pcap, 7 đặc trưng conntrack, 5 lớp. Trên laptop nên dùng float32: nhanh hơn và báo nhầm ít hơn một chút (mục 7.1). Cả hai có vào/ra là float32, và lớp chuẩn hóa nằm sẵn trong mô hình.
+- **Mô hình** (thư mục `Model/`): 20 đặc trưng pcap, 7 đặc trưng conntrack, 5 lớp. Cả ba file có vào/ra là float32, và lớp chuẩn hóa nằm sẵn trong mô hình.
+
+  | File | Bản | Chạy bằng |
+  |---|---|---|
+  | `holdout_float32.onnx` (131 KB) | **v4**, train ngày 2026-12-28 (TCN, seed 42) | ONNX Runtime |
+  | `holdout_float32.tflite` (119 KB) | **v4**, cùng trọng số với file `.onnx` | TensorFlow Lite |
+  | `holdout_int8.tflite` (69 KB) | **v3** (seed 44), giữ để so sánh | TensorFlow Lite |
+
+  Hai file v4 cho cảnh báo giống nhau (mục 7.0). Bản `.tflite` nhanh hơn và tốn ít RAM hơn.
 - **File pcap**: định dạng pcap thường (`tcpdump -w`), không dùng pcapng. Link-type phải là Ethernet. Nên bắt trên `br-lan` của router, cùng vị trí với lúc thu dữ liệu train. **Đừng lọc bỏ gói ARP** (ví dụ `tcpdump ip`): chương trình cần gói hỏi ARP để thấy quét ping.
 - **Log conntrack** (tùy chọn, xem mục 4.3). Router cần bật `sysctl -w net.netfilter.nf_conntrack_acct=1` để có bộ đếm `packets=`.
-- **Tài nguyên** (đo trên x86): file chạy 8 MB (TFLite link tĩnh), RAM khoảng 25 MB. Suy luận mất 0,2–0,8 ms cho mỗi giây dữ liệu với khoảng 12 thiết bị.
+- **Tài nguyên** (đo trên x86, 1 luồng, RAM đo ở phiên `A3_dos_syn_gateway_rep1`): file chạy 8 MB (TFLite link tĩnh), thêm 22 MB thư viện `libonnxruntime.so`.
+
+  | | `.onnx` | `.tflite` |
+  |---|---|---|
+  | Suy luận mỗi giây dữ liệu, trung vị 18 phiên (nhỏ nhất–lớn nhất) | 0,43 ms (0,35–0,60) | 0,21 ms (0,17–0,31) |
+  | RAM | 44 MB | 29 MB |
 
 ---
 
@@ -40,13 +54,13 @@ Không cần libpcap: chương trình tự đọc định dạng pcap.
 Code/C++/
 ├── CMakeLists.txt
 ├── README.md
-├── Model/          mô hình .tflite (+ quant_info.json)
+├── Model/          mô hình .onnx và .tflite (+ quant_info.json)
 ├── Data/           dữ liệu thử, tạo bằng scripts/make_test_data.py (không push lên git)
 ├── Incl/           header (.h)
 ├── src/            mã nguồn (.cpp); chương trình chính là main.cpp
 ├── scripts/        make_test_data.py
 ├── build/          kết quả build: build/bin/iot_guard (không push)
-└── thirdparty/     mã nguồn TensorFlow v2.20.0 (không push)
+└── thirdparty/     mã nguồn TensorFlow v2.20.0, ONNX Runtime v1.23.2 dựng sẵn (không push)
 ```
 
 ---
@@ -57,12 +71,20 @@ Code/C++/
 cd Code/C++
 # Lần đầu: lấy mã nguồn TensorFlow
 git clone --depth 1 --branch v2.20.0 https://github.com/tensorflow/tensorflow.git thirdparty/tensorflow
+# Lần đầu: tải ONNX Runtime dựng sẵn cho Linux x64
+wget https://github.com/microsoft/onnxruntime/releases/download/v1.23.2/onnxruntime-linux-x64-1.23.2.tgz
+echo "1fa4dcaef22f6f7d5cd81b28c2800414350c10116f5fdd46a2160082551c5f9b  onnxruntime-linux-x64-1.23.2.tgz" | sha256sum -c
+mkdir -p thirdparty/onnxruntime
+tar -xzf onnxruntime-linux-x64-1.23.2.tgz -C thirdparty/onnxruntime --strip-components=1
+rm onnxruntime-linux-x64-1.23.2.tgz
 
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j$(nproc) --target iot_guard     # lần đầu mất vài phút vì phải build TFLite
 ```
 
-Kết quả: `build/bin/iot_guard`.
+Kết quả: `build/bin/iot_guard`. Chương trình tìm `libonnxruntime.so` trong `thirdparty/onnxruntime/lib`, nên đừng xoá thư mục đó sau khi build.
+
+Không cần ONNX thì thêm `-DIOTGUARD_ONNX=OFF` vào lệnh `cmake` đầu tiên: chương trình chỉ chạy file `.tflite` và không cần tải ONNX Runtime.
 
 ---
 
@@ -74,7 +96,7 @@ Kết quả: `build/bin/iot_guard`.
 python scripts/make_test_data.py
 ```
 
-Script chép từ `Data/Raw/Data_SmartHome` (thư mục gốc dự án) sang `Data/sessions/<phiên>/` 5 phiên không dùng để train mô hình v3:
+Script chép từ `Data/Raw/Data_SmartHome` (thư mục gốc dự án) sang `Data/sessions/<phiên>/` 5 phiên không dùng để train mô hình v3 và v4:
 
 | Phiên | Nội dung |
 |---|---|
@@ -87,16 +109,18 @@ Script chép từ `Data/Raw/Data_SmartHome` (thư mục gốc dự án) sang `Da
 ### 4.2. Đọc file đã ghi xong
 
 ```bash
-./build/bin/iot_guard --model Model/holdout_int8.tflite \
+./build/bin/iot_guard --model Model/holdout_float32.onnx \
     --pcap Data/sessions/A3_dos_syn_gateway_rep1_2026-12-14/capture.pcap \
     --not-device a4:f4:c2:0b:93:05 --not-device 50:bb:b5:e9:ae:30 --drop-mac dc:a6:32:c8:be:fe
 ```
 
 ```
-iot_guard: mô hình int8, pcap Data/sessions/.../capture.pcap, conntrack đếm từ pcap
-2026-12-14T09:08:56Z BAT a4:f4:c2:0b:7e:9f syn p=0.996
-Xong: 1200 giây, 647292 gói IPv4, 1 cảnh báo, suy luận 0.72 ms/giây, chạy 1.0 s
+iot_guard: mô hình float32 (ONNX Runtime), pcap Data/sessions/.../capture.pcap, conntrack đếm từ pcap
+2026-12-14T09:08:56Z BAT a4:f4:c2:0b:7e:9f syn p=1.000
+Xong: 1200 giây, 647292 gói IPv4, 1 cảnh báo, suy luận 0.42 ms/giây, chạy 0.6 s
 ```
+
+Để chạy bằng TFLite, đổi thành `--model Model/holdout_float32.tflite`.
 
 MAC trong ví dụ là MAC của dataset:
 
@@ -124,7 +148,7 @@ ssh root@192.168.1.1 'while true; do echo "#TS $(date +%s)"; grep " udp " /proc/
 Chạy `iot_guard` trên các file đó trong lúc chúng vẫn đang được ghi:
 
 ```bash
-./build/bin/iot_guard --model Model/holdout_float32.tflite \
+./build/bin/iot_guard --model Model/holdout_float32.onnx \
     --pcap capture/pcap --ct-log capture/ct --follow --stats 10 \
     --not-device a4:f4:c2:0b:93:05 --drop-mac <MAC laptop>
 ```
@@ -139,7 +163,7 @@ Dừng: nhấn Ctrl+C một lần để ngừng đọc và xử lý nốt dữ l
 
 | Tùy chọn | Mặc định | Ý nghĩa |
 |---|---|---|
-| `--model FILE` | (bắt buộc) | Mô hình `.tflite` |
+| `--model FILE` | (bắt buộc) | Mô hình: `.onnx` chạy bằng ONNX Runtime, `.tflite` chạy bằng TensorFlow Lite |
 | `--pcap FILE\|DIR` | (bắt buộc) | File pcap, hoặc thư mục chứa nhiều file pcap |
 | `--ct-log FILE\|DIR` | không | Log conntrack. Không có thì các bộ đếm `ct_*` được đếm từ gói UDP trong pcap |
 | `--follow` | tắt | File vẫn đang được ghi: chờ dữ liệu mới, tự sang file mới |
@@ -156,8 +180,8 @@ Dừng: nhấn Ctrl+C một lần để ngừng đọc và xử lý nốt dữ l
 | `--keep-router-ssh` | tắt | Không bỏ phiên SSH vào router |
 | `--flow-state-ttl S` | 600 | Quên trạng thái một luồng sau S giây im lặng (giới hạn bộ nhớ) |
 | `--device-idle S` | 3600 | Ngừng theo dõi thiết bị im lặng quá S giây |
-| `--threads N` | 1 | Số luồng TFLite |
-| `--no-xnnpack` | tắt | Không dùng delegate XNNPACK |
+| `--threads N` | 1 | Số luồng chạy mô hình |
+| `--no-xnnpack` | tắt | TFLite không dùng delegate XNNPACK |
 
 ### 4.5. Đầu ra và mã thoát
 
@@ -180,7 +204,7 @@ Nếu thiết bị chuyển sang loại tấn công khác khi cảnh báo đang 
 | Mã thoát | Ý nghĩa |
 |---|---|
 | 0 | Chạy xong, kể cả khi dừng bằng Ctrl+C lần 1 |
-| 1 | Lỗi: không nạp được mô hình, không thấy đầu vào, file pcap hỏng, TFLite lỗi |
+| 1 | Lỗi: không nạp được mô hình, không thấy đầu vào, file pcap hỏng, mô hình lỗi |
 | 2 | Sai tham số (in hướng dẫn) |
 | 130 | Ctrl+C lần 2 |
 
@@ -197,7 +221,7 @@ Nếu thiết bị chuyển sang loại tấn công khác khi cảnh báo đang 
   - phiên SSH vào router;
   - các MAC `--not-device`, không bao giờ được coi là thiết bị.
 
-  Đây là bước `clean_packets` của notebook.
+  Đây là hàm `split_directions` của notebook.
 - Chỉ xử lý gói IPv4 và gói hỏi ARP, kể cả có VLAN. Một MAC chỉ được coi là thiết bị khi đã có gói IPv4. Gói ICMP báo lỗi lấy cổng từ header bên trong, giống tshark.
 
 ### 5.2. Đặc trưng (mỗi thiết bị, mỗi giây)
@@ -215,7 +239,7 @@ Nếu thiết bị chuyển sang loại tấn công khác khi cảnh báo đang 
 
 Chương trình luôn tính cả 27. Mô hình cũ nhận ít hơn (v2: 16 + 7, v1: 16 + 4 đặc trưng, đều 4 lớp) vẫn chạy được: chương trình chỉ đưa vào các đặc trưng đầu của mỗi nhánh.
 
-Luồng là bộ (IP đích, giao thức, cổng nguồn, cổng đích). Luồng được tính là mới nếu im lặng quá 30 giây. Công thức chép đúng `data_processing.ipynb` và `feature_extraction.ipynb` trong `Code/NoteBook/`.
+Luồng là bộ (IP đích, giao thức, cổng nguồn, cổng đích). Luồng được tính là mới nếu im lặng quá 30 giây. Công thức giống `data_processing.ipynb` trong `Code/NoteBook/`.
 
 ### 5.3. Mô hình và luật cảnh báo
 
@@ -230,16 +254,16 @@ Luồng là bộ (IP đích, giao thức, cổng nguồn, cổng đích). Luồn
 - **Vì sao có ngưỡng cho flood:** mô hình nhạy với cả vài gói SYN mỗi giây không được trả lời, nên hay báo nhầm khi điện thoại, laptop thử kết nối tới một máy chủ không phản hồi. Đổi lại, flood dưới 10 gói/giây không được báo.
 - **Tắt cảnh báo:** ở giây đầu tiên được dự đoán là `normal`. Tốc độ tụt xuống dưới `--min-pps` không làm tắt cảnh báo đang bật.
 - **Đổi loại:** khi cảnh báo đang bật mà thiết bị bị dự đoán là loại tấn công khác đủ `k` giây liên tiếp và thỏa điều kiện của loại đó, chương trình báo loại mới. Nhờ vậy một thiết bị quét mạng rồi chuyển sang flood không bị cảnh báo `scan` che mất.
-- **Lô:** mọi thiết bị trong cùng một giây được chạy chung một lần qua TFLite.
+- **Lô:** mọi thiết bị trong cùng một giây được chạy chung một lần qua mô hình.
 
 ### 5.4. Đường ống 5 luồng pthread
 
 ```
 T1 pcap_reader  ─┐ lô gói (1024)
                  ├──► q_in ──► T3 aggregator ──► q_rows ──► T4 inference ──► q_out ──► T5 output
-T2 ct_reader    ─┘ bản chụp       bộ đếm theo giây,        Detector + TFLite        in cảnh báo
+T2 ct_reader    ─┘ bản chụp       bộ đếm theo giây,        Detector + mô hình       in cảnh báo
                                   ghép conntrack           (chỉ luồng này dùng      (stdout)
-                                  vào đúng giây            interpreter)
+                                  vào đúng giây            mô hình)
 luồng chính: chờ Ctrl+C bằng sigtimedwait, in thống kê
 ```
 
@@ -270,7 +294,9 @@ Header nằm trong `Incl/`, phần cài đặt trong `src/`, mọi thứ trong n
 | `flow_window.h` | Số gói ra/vào của một luồng trong 10 nhịp gần nhất, để biết luồng có một chiều không | `FlowWindow` |
 | `packet_parser.h/.cpp` | Tách trường từ frame Ethernet: VLAN, IPv4, TCP/UDP/ICMP, ICMP lỗi, gói hỏi ARP | `parse_ethernet_frame` |
 | `features.h/.cpp` | Bộ đếm theo (thiết bị, giây), theo dõi luồng, bảng đích LAN trong 60 giây, tính 27 đặc trưng; giây được đóng theo dòng thời gian của gói | `FeatureExtractor` (`on_packet`, `advance_to`, `flush`, `touch_device`), `SecondCounters`, `compute_features` |
-| `model.h/.cpp` | Nạp `.tflite`, tìm 2 đầu vào theo tên (`pcap`, `conntrack`), đổi kích thước lô, tự lượng tử hóa nếu tensor là int8, tắt log INFO của TFLite | `TfliteModel` (`load`, `predict`), `ModelOptions` |
+| `model.h/.cpp` | Giao diện chung của mô hình; `load` chọn bộ chạy theo đuôi file | `Model` (`load`, `predict`, `engine`), `ModelOptions` |
+| `model_onnx.cpp` | Chạy file `.onnx` bằng ONNX Runtime: tìm 2 đầu vào theo tên (`pcap`, `conntrack`), đọc và ghi thẳng vào bộ nhớ của `Detector` | `OnnxModel` |
+| `model_tflite.cpp` | Chạy file `.tflite` bằng TensorFlow Lite: tìm 2 đầu vào theo tên, đổi kích thước lô, tự lượng tử hóa nếu tensor là int8, tắt log INFO | `TfliteModel` |
 | `detector.h/.cpp` | Lịch sử 30 giây của từng thiết bị, ghép cửa sổ, chạy mô hình theo lô, luật k giây, ngưỡng gói/giây và đổi loại cảnh báo | `Detector::process_second`, `Prediction`, `kClassNames` |
 | `pthread_util.h/.cpp` | Lớp bọc pthread kiểu RAII: `Mutex`, `LockGuard`, `CondVar` (chờ có hạn theo `CLOCK_MONOTONIC`), `Thread` (đặt tên luồng) | `mono_now`, `sleep_ms` |
 | `blocking_queue.h` | Hàng đợi có giới hạn giữa các luồng: `push` chờ khi đầy, `pop` có hạn chờ, `close` để kết thúc | `BlockingQueue<T>` |
@@ -294,6 +320,23 @@ Một số hằng số nằm trong code thay vì tùy chọn dòng lệnh:
 ---
 
 ## 7. Kết quả kiểm tra (x86)
+
+### 7.0. Mô hình v4 float32 (2026-12-28, đang dùng)
+
+Cùng luật báo như v3. Các số dưới đây đo trên dữ liệu không dùng để train.
+
+| | v4 float32 | v3 float32 |
+|---|---|---|
+| Dữ liệu ở nhà: lượt flood / lượt quét mạng bị báo | 33/33, 49/49 | 33/33, 49/49 |
+| Dữ liệu ở nhà: đợt báo nhầm, tập test (26,9 giờ × thiết bị) | 21 | 51 |
+| Dữ liệu ở nhà: đợt báo nhầm, phiên ngày khác (288 giờ × thiết bị) | 9 | 2 |
+| Dữ liệu ngoài: SYN flood / ICMP flood bị báo | 134/136, 17/18 | 67/136, 10/18 |
+| Dữ liệu ngoài: quét mạng trong lab bị báo | 376/425 | 415/425 |
+
+- **Dữ liệu ngoài** lấy từ các bộ công khai và một lab quét mạng, không tính UDP. Khi giả lập router bật offload, báo nhầm `scan` của hai bản ngang nhau (40 và 36 đợt trong 24.222 giờ × thiết bị).
+- **v4 bỏ sót nhiều bài quét chỉ 7 cổng hơn v3**, vì chúng giống lúc điện thoại mở xem camera (mục 9).
+- **ONNX so với TFLite:** chạy 18 phiên (7 flood, 6 quét mạng, 5 bình thường), cảnh báo trùng nhau 18/18 phiên, kể cả xác suất in ra. So với Keras trên 1.290.276 cửa sổ: cùng lớp dự đoán 100%, xác suất lệch nhiều nhất 2,8e-6. Đọc file đang ghi (`--follow`) cũng ra cảnh báo giống đọc file đã ghi xong. AddressSanitizer và UBSan trên 3 phiên không có lỗi.
+- **Đối chiếu với notebook** trên 16 phiên, 164.013 giây × thiết bị: 164.001 cùng lớp dự đoán. Phiên nào notebook giả lập offload rồi mới train thì phải so với bản C++ có giả lập tương tự.
 
 ### 7.1. Mô hình v3 và luật hiện tại (2026-12-23)
 
@@ -359,9 +402,13 @@ cmake -S . -B build-openwrt -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=<aarch64|arm|mipsel> \
     -DCMAKE_C_COMPILER=$TC/bin/<triple>-gcc -DCMAKE_CXX_COMPILER=$TC/bin/<triple>-g++ \
     -DCMAKE_FIND_ROOT_PATH=<sdk>/staging_dir/target-<arch>_musl \
-    -DTFLITE_ENABLE_XNNPACK=OFF        # bắt buộc với MIPS; với ARM64 có thể để ON
+    -DTFLITE_ENABLE_XNNPACK=OFF \
+    -DIOTGUARD_ONNX=OFF
 cmake --build build-openwrt -j$(nproc) --target iot_guard
 ```
+
+- `TFLITE_ENABLE_XNNPACK=OFF` là bắt buộc với MIPS; với ARM64 có thể để `ON`.
+- `IOTGUARD_ONNX=OFF` vì ONNX Runtime không có bản dựng sẵn cho musl. Trên router dùng file `.tflite`.
 
 Trên router chỉ cần thêm gói `libstdcpp`. Chưa build thử bằng SDK thật.
 
@@ -371,7 +418,7 @@ Trên router chỉ cần thêm gói `libstdcpp`. Chưa build thử bằng SDK th
 
 1. **Chưa chạy trên router hoặc với dữ liệu trực tiếp từ router.** Tốc độ và RAM ở trên đo trên x86.
 2. **Conntrack thật mỗi giây mới được thử trên file đã ghi sẵn**, chưa thử với `--follow` khi router đang gửi. Flood UDP mà máy chủ trả lời từ 10% số gói trở lên vẫn bị bỏ sót, vì luồng không còn được tính là một chiều (mục 5.2).
-3. **Camera có thể bị báo nhầm `scan` khi điện thoại mở xem camera trong LAN.** Lúc đó camera gửi UDP dò đường tới nhiều cổng của điện thoại và bị từ chối, giống quét cổng. Dữ liệu train có ít cảnh này, nên cần thu thêm.
+3. **Camera có thể bị báo nhầm `scan` khi điện thoại mở xem camera trong LAN.** Lúc đó camera gửi UDP dò đường tới nhiều cổng của điện thoại và bị từ chối, giống quét cổng. Mô hình v4 đã học thêm cảnh này nên bớt nhầm (40 xuống 10 đợt trong hai phiên thu ngày 2026-12-28), nhưng chưa hết, và đổi lại dễ bỏ sót các bài quét chỉ khoảng 7 cổng.
 4. **Laptop chạy phần mềm điều khiển từ xa (TeamViewer)** có thể bị báo nhầm `udp`.
 5. **Dò mật khẩu telnet chậm** (khoảng một kết nối mỗi phút) không được nhận ra.
 6. **PPE làm thiếu gói trong pcap** của các luồng đã offload. Dữ liệu train lấy từ `capture.pcap` trên `br-lan`, nên cần bắt gói ở cùng vị trí, với cùng cấu hình offload.

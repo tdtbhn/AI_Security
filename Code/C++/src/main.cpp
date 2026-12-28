@@ -1,10 +1,10 @@
 // iot_guard: phát hiện thiết bị IoT trong LAN đang flood ra ngoài (SYN / ICMP / UDP) hoặc quét mạng LAN.
 //
 // Đầu vào là file lấy từ router: pcap (tcpdump) và log conntrack (định dạng trong ct_log.h).
-//   iot_guard --model Model/holdout_int8.tflite --pcap capture/ --ct-log ct/ --follow
+//   iot_guard --model Model/holdout_float32.onnx --pcap capture/ --ct-log ct/ --follow
 //             --not-device <MAC router> --drop-mac <MAC máy điều khiển>
 //
-// Mỗi giây: đếm gói theo thiết bị -> 27 đặc trưng -> cửa sổ 10 s / 30 s -> TFLite -> luật k giây và min_pps.
+// Mỗi giây: đếm gói theo thiết bị -> 27 đặc trưng -> cửa sổ 10 s / 30 s -> mô hình -> luật k giây và min_pps.
 // Việc xử lý chạy trên 5 luồng pthread (pipeline.h); luồng chính chỉ chờ Ctrl+C và in thống kê.
 //
 // stdout: mỗi dòng một sự kiện cảnh báo
@@ -39,7 +39,8 @@ struct Options {
 
 void usage() {
     std::fprintf(stderr,
-        "Cách dùng: iot_guard --model FILE.tflite --pcap FILE|DIR [tùy chọn]\n"
+        "Cách dùng: iot_guard --model FILE --pcap FILE|DIR [tùy chọn]\n"
+        "  --model FILE          mô hình: .onnx chạy bằng ONNX Runtime, .tflite chạy bằng TensorFlow Lite\n"
         "  --pcap FILE|DIR       file pcap, hoặc thư mục: đọc mọi file *.pcap* theo thứ tự tên\n"
         "  --ct-log FILE|DIR     log conntrack từ router; không có thì nhánh conntrack đếm từ pcap\n"
         "  --follow              file vẫn đang được ghi: chờ dữ liệu mới, tự sang file mới (Ctrl+C để dừng)\n"
@@ -57,8 +58,8 @@ void usage() {
         "  --keep-router-ssh     không bỏ phiên SSH vào router\n"
         "  --flow-state-ttl S    quên trạng thái luồng sau S giây im lặng (mặc định 600)\n"
         "  --device-idle S       ngừng theo dõi thiết bị im lặng quá S giây (mặc định 3600)\n"
-        "  --threads N           số luồng TFLite (mặc định 1)\n"
-        "  --no-xnnpack          không dùng delegate XNNPACK\n");
+        "  --threads N           số luồng chạy mô hình (mặc định 1)\n"
+        "  --no-xnnpack          TFLite không dùng delegate XNNPACK\n");
 }
 
 bool parse_args(int argc, char** argv, Options& o) {
@@ -135,12 +136,12 @@ int main(int argc, char** argv) {
     }
 
     std::string err;
-    std::unique_ptr<TfliteModel> model = TfliteModel::load(o.model, o.model_opt, &err);
+    std::unique_ptr<Model> model = Model::load(o.model, o.model_opt, &err);
     if (!model) {
         std::fprintf(stderr, "%s\n", err.c_str());
         return 1;
     }
-    // v3: 20 đặc trưng pcap, 5 lớp. Mô hình v1/v2 (16 đặc trưng, 4 lớp, không có scan) vẫn chạy được.
+    // v3, v4: 20 đặc trưng pcap, 5 lớp. Mô hình v1/v2 (16 đặc trưng, 4 lớp, không có scan) vẫn chạy được.
     const bool v3 = model->F() == kNumPcapFeatures && model->num_classes() == kNumClasses;
     const bool v2 = model->F() == kNumPcapFeaturesV2 && model->num_classes() == kNumClassesV2;
     const bool ct_ok = model->F_ct() == kNumCtFeatures || (v2 && model->F_ct() == kNumCtFeaturesV1);
@@ -164,8 +165,9 @@ int main(int argc, char** argv) {
         return 1;
     }
     const bool use_ct = !o.pl.ct_path.empty();
-    std::fprintf(stderr, "iot_guard: mô hình %s, pcap %s%s, conntrack %s\n", model->is_quantized() ? "int8" : "float32",
-                 o.pl.pcap_path.c_str(), o.pl.follow ? " (follow)" : "", use_ct ? o.pl.ct_path.c_str() : "đếm từ pcap");
+    std::fprintf(stderr, "iot_guard: mô hình %s (%s), pcap %s%s, conntrack %s\n",
+                 model->is_quantized() ? "int8" : "float32", model->engine(), o.pl.pcap_path.c_str(),
+                 o.pl.follow ? " (follow)" : "", use_ct ? o.pl.ct_path.c_str() : "đếm từ pcap");
 
     const double t0 = mono_now();
     double next_stats = t0 + o.stats_every;

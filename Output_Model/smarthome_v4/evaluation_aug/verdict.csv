@@ -1,0 +1,19 @@
+mô hình,tiêu chí,bản mới,v3,đạt
+float32,"phát hiện flood, test: đủ hết",3/3,3/3,True
+float32,"phát hiện quét, test: đủ hết",5/5,5/5,True
+float32,"phát hiện flood, old: đủ hết",30/30,30/30,True
+float32,"phát hiện quét, old: đủ hết",44/44,44/44,True
+float32,"đợt báo nhầm, camera + gateway, test: bằng 0",6,28,False
+float32,"đợt báo nhầm, test: không quá 158",21,52,True
+float32,"đợt báo nhầm, old: không quá 20",15,5,True
+float32,"phát hiện syn flood 1000 byte, máy tấn công không gửi RST: từ 90% và tốt hơn v3",1.0,0.3918,True
+float32,"phát hiện icmp flood 1000 byte, server trả lời echo reply: từ 90% và tốt hơn v3",1.0,0.9744,True
+int8,"phát hiện flood, test: đủ hết",3/3,3/3,True
+int8,"phát hiện quét, test: đủ hết",5/5,5/5,True
+int8,"phát hiện flood, old: đủ hết",30/30,30/30,True
+int8,"phát hiện quét, old: đủ hết",44/44,44/44,True
+int8,"đợt báo nhầm, camera + gateway, test: bằng 0",13,28,False
+int8,"đợt báo nhầm, test: không quá 158",21,52,True
+int8,"đợt báo nhầm, old: không quá 20",18,5,True
+int8,"phát hiện syn flood 1000 byte, máy tấn công không gửi RST: từ 90% và tốt hơn v3",1.0,0.3918,True
+int8,"phát hiện icmp flood 1000 byte, server trả lời echo reply: từ 90% và tốt hơn v3",1.0,0.9744,True

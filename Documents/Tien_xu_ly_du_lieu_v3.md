@@ -3,7 +3,8 @@
 > Ngày viết: 23/12/2026. Số liệu lấy từ lần chạy notebook ngày 22/12/2026.
 > Cập nhật 24/12/2026: thêm cách tăng cường mới (bước 9, bước 10, mục 7, mục 8). Mô hình mới chưa được train, nên chưa có kết quả.
 > Cập nhật 24/12/2026: loại laptop thu dữ liệu (`laptop_03`, IP 192.168.1.78) khỏi mọi tập train, val, test (mục 2.2). Số ở mục 2.2–2.4 đã tính lại; các hình vẽ vẫn là của lần chạy trước, còn máy này.
-> Mã nguồn: [data_processing.ipynb](../Code/NoteBook/data_processing.ipynb) (làm sạch, gán nhãn) và [feature_extraction.ipynb](../Code/NoteBook/feature_extraction.ipynb) (đặc trưng, cửa sổ, chia tập).
+> Mã nguồn: [data_processing.ipynb](../Code/NoteBook/data_processing.ipynb) (làm sạch, gán nhãn) và `feature_extraction.ipynb` (đặc trưng, cửa sổ, chia tập).
+> Cập nhật 28/12/2026: từ bản v4, `feature_extraction.ipynb` đã gộp vào `data_processing.ipynb`, và dữ liệu nằm ở `smarthome_v4`. Tài liệu này vẫn mô tả bản v3; notebook v3 xem ở commit `3fb0c1e`.
 
 ## 1. Tóm tắt
 
@@ -117,7 +118,7 @@ Mọi hàm tự viết đều nằm ngay trong notebook, không có file `.py` r
 | Notebook | Hàm chính |
 |---|---|
 | [data_processing.ipynb](../Code/NoteBook/data_processing.ipynb) | `read_conntrack` (7 bộ đếm conntrack), `lan_counters` (3 bộ đếm quét mạng) |
-| [feature_extraction.ipynb](../Code/NoteBook/feature_extraction.ipynb) | `make_features`, `make_lan_features` (20 đặc trưng nhánh A), `make_ct_features` (7 đặc trưng nhánh B) |
+| `feature_extraction.ipynb` | `make_features`, `make_lan_features` (20 đặc trưng nhánh A), `make_ct_features` (7 đặc trưng nhánh B) |
 | [train_model.ipynb](../Code/NoteBook/train_model.ipynb) | `augment`, `diversify` (tăng cường dữ liệu) |
 | [evaluate_model.ipynb](../Code/NoteBook/evaluate_model.ipynb) | Bản chép của các phép biến đổi, để kiểm tra độ bền. Sửa ở notebook train thì phải sửa cả ở đây |
 

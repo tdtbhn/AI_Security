@@ -4,8 +4,14 @@ Data/
 # Kết quả build C++ (~1,5 GB), kể cả build-openwrt/ khi cross-compile
 build/
 build-*/
-# Mã nguồn TensorFlow v2.20.0 (~1,7 GB); lấy lại bằng lệnh git clone trong Code/C++/README.md
+# Mã nguồn TensorFlow v2.20.0 (~1,7 GB) và ONNX Runtime 1.23.2; lấy lại theo mục 3 của Code/C++/README.md
 thirdparty/
+# File trung gian của notebook (dự đoán, dữ liệu hiệu chỉnh): nặng, chạy lại notebook là có.
+# File đã có trong git từ trước (v3) vẫn được theo dõi.
+Output_Model/**/*.npz
+Output_Model/**/*.parquet
+# Lần chấm riêng model v3 trên dữ liệu ngày 28/12
+Output_Model/smarthome_v3/evaluation_28-12/
 
 # ---- Python / Jupyter ----
 __pycache__/

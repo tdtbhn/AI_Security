@@ -2,7 +2,7 @@
  * @file detector.h
  * @brief Ghép bộ đếm theo giây thành cửa sổ, chạy mô hình và áp luật cảnh báo.
  *
- * Cửa sổ: nhánh A lấy 10 giây cuối, nhánh B lấy 30 giây cuối. Giống feature_extraction.ipynb,
+ * Cửa sổ: nhánh A lấy 10 giây cuối, nhánh B lấy 30 giây cuối. Giống data_processing.ipynb,
  * chỉ dự đoán khi thiết bị đã có đủ 30 giây LIÊN TIẾP.
  *
  * Cảnh báo: bật khi k giây liên tiếp đều bị dự đoán là tấn công (argmax khác normal), giống

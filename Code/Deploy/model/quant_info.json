@@ -1,8 +1,18 @@
 {
-  "version": "v3",
-  "source": "Code/NoteBook/cnn_lstm_train.py --arch tcn --split holdout --seed 44",
-  "best_epoch": 17,
-  "val_macro_f1": 0.9871,
+  "models": {
+    "holdout_float32.tflite": {
+      "version": "v4",
+      "source": "Output_Model/smarthome_v4/models_aug/int8/holdout_float32.tflite (train_model.ipynb, seed 42)",
+      "best_epoch": 18,
+      "val_macro_f1": 0.9838
+    },
+    "holdout_int8.tflite": {
+      "version": "v3",
+      "source": "Output_Model/smarthome_v3/models_cnn_lstm/tcn_holdout_s44_int8.tflite (TCN, seed 44)",
+      "best_epoch": 17,
+      "val_macro_f1": 0.9871
+    }
+  },
   "classes": [
     "normal",
     "syn",
@@ -78,6 +88,6 @@
   },
   "sizes_kb": {
     "int8 (KB)": 69.4,
-    "float32 tflite (KB)": 116.8
+    "float32 tflite (KB)": 118.7
   }
 }

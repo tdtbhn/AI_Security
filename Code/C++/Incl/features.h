@@ -1,8 +1,7 @@
 // Bộ đếm theo (thiết bị, giây) và 27 đặc trưng của mô hình.
 //
-// Chép đúng logic của các notebook trong Code/NoteBook:
-//   data_processing.ipynb    clean_packets, count_per_second, ct_udp_from_pcap, udp_twoway_from_pcap, lan_counters
-//   feature_extraction.ipynb make_features, make_lan_features, make_ct_features
+// Cùng cách tính với Code/NoteBook/data_processing.ipynb: split_directions, count_per_second, ct_from_pcap,
+// lan_counters (đếm), pcap_features, ct_features (đổi bộ đếm thành đặc trưng).
 // Khác biệt duy nhất: ở đây mọi thứ được tính theo dòng thời gian (chỉ nhìn quá khứ),
 // còn notebook tính trên cả phiên. Kết quả trùng nhau, vì các bộ đếm chỉ phụ thuộc quá khứ.
 #pragma once
@@ -54,7 +53,7 @@ struct SecondCounters {
     uint32_t lan_arp_60 = 0;      // IP mà thiết bị hỏi bằng ARP
 };
 
-// make_features + make_lan_features + make_ct_features cho một giây.
+// pcap_features() + ct_features() của notebook, cho một giây.
 void compute_features(const SecondCounters& c, float pcap[kNumPcapFeatures], float ct[kNumCtFeatures]);
 
 struct DeviceSecond {

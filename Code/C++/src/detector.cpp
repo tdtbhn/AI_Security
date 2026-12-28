@@ -9,7 +9,7 @@ namespace iotguard
 
     const char *const kClassNames[kNumClasses] = {"normal", "syn", "icmp", "udp", "scan"};
 
-    Detector::Detector(TfliteModel &model, DetectorConfig cfg)
+    Detector::Detector(Model &model, DetectorConfig cfg)
         : model_(model), cfg_(cfg), L_(std::max(model.T(), model.T_ct())) {}
 
     // Chép các cột đầu mà mô hình nhận (mô hình cũ nhận ít đặc trưng hơn) của `rows` giây cuối.

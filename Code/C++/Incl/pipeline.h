@@ -3,8 +3,8 @@
 //   T1 pcap_reader  ─┐ lô PacketInfo
 //                    ├──► q_in ──► T3 aggregator ──► q_rows ──► T4 inference ──► q_out ──► T5 output
 //   T2 ct_reader    ─┘ CtSnapshot     (FeatureExtractor,         (Detector +             (in cảnh báo,
-//                                      ghép conntrack            TFLite, chỉ luồng        ghi CSV)
-//                                      vào đúng giây)            này dùng interpreter)
+//                                      ghép conntrack            mô hình, chỉ luồng       tổng kết)
+//                                      vào đúng giây)            này dùng mô hình)
 //
 // Thời gian lấy từ timestamp của router có trong dữ liệu (gói pcap, dòng #BEGIN/#TS), không dùng đồng hồ
 // laptop. Vì vậy phát lại nhanh, giả lập thời gian thực và dữ liệu thật đi cùng một đường code, và
@@ -73,7 +73,7 @@ public:
     using OutputFn = std::function<void(const SecondResult&)>;  // chạy trên luồng T5
 
     // model phải sống lâu hơn Pipeline và chỉ được dùng bởi luồng T4 trong lúc chạy.
-    Pipeline(PipelineConfig cfg, TfliteModel& model, OutputFn out);
+    Pipeline(PipelineConfig cfg, Model& model, OutputFn out);
     ~Pipeline();
 
     bool start(std::string* err);
@@ -103,7 +103,7 @@ private:
     void set_error(const std::string& e);
 
     PipelineConfig cfg_;
-    TfliteModel& model_;
+    Model& model_;
     OutputFn out_;
 
     BlockingQueue<InMsg> q_in_;

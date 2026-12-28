@@ -5,7 +5,7 @@
  * Khi router bật tăng tốc (offload: SFE bằng phần mềm, hoặc PPE bằng phần cứng), luồng UDP flood đi đường tắt nên
  * bắt gói trên br-lan không thấy. Bảng conntrack vẫn thấy luồng và bộ đếm `packets=` (cần bật nf_conntrack_acct=1).
  * Module này nhận bảng mỗi giây, lấy hiệu số `packets=` (cả hai chiều) của từng luồng UDP đi ra ngoài LAN và
- * tính 7 bộ đếm `ct_*`, giống hệt read_conntrack() trong Code/NoteBook/data_processing.ipynb:
+ * tính 7 bộ đếm `ct_*`, giống ct_counters() trong Code/NoteBook/data_processing.ipynb:
  * @verbatim
    ct_udp_unrep_pkts   số gói mới của các luồng còn [UNREPLIED]
    ct_udp_unrep_flows  số luồng [UNREPLIED] có gói mới

@@ -2,8 +2,7 @@
  * @file features.h
  * @brief Từ dòng gói tin tới 27 đặc trưng của mô hình: đếm theo (thiết bị, giây), rồi đổi bộ đếm thành đặc trưng.
  *
- * Chép đúng logic của các notebook trong Code/NoteBook: phần đếm từ data_processing.ipynb, công thức đặc trưng từ
- * feature_extraction.ipynb (make_features, make_lan_features, make_ct_features).
+ * Cùng cách tính với Code/NoteBook/data_processing.ipynb (pcap_features, ct_features).
  */
 #pragma once
 
@@ -57,7 +56,7 @@ struct SecondCounters {
 };
 
 /**
- * @brief Tính 27 đặc trưng của một giây: make_features + make_lan_features + make_ct_features.
+ * @brief Tính 27 đặc trưng của một giây: pcap_features() + ct_features() của notebook.
  *
  * Kết quả là đặc trưng thô (log1p của số đếm và các tỷ lệ), chưa chuẩn hóa: lớp chuẩn hóa nằm trong mô hình.
  *
@@ -93,8 +92,8 @@ struct ExtractorConfig {
 /**
  * @brief Đếm gói của từng thiết bị theo từng giây. Không an toàn đa luồng: chỉ dùng trong luồng T3.
  *
- * Chép đúng logic của Code/NoteBook/data_processing.ipynb:
- * clean_packets, count_per_second, ct_udp_from_pcap, udp_twoway_from_pcap, lan_counters.
+ * Cùng cách tính với Code/NoteBook/data_processing.ipynb:
+ * split_directions, count_per_second, ct_from_pcap, lan_counters.
  *
  * Khác biệt duy nhất: ở đây mọi thứ được tính theo dòng thời gian (chỉ nhìn quá khứ),
  * còn notebook tính trên cả phiên. Kết quả trùng nhau, vì các bộ đếm chỉ phụ thuộc quá khứ.

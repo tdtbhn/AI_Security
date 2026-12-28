@@ -1,0 +1,177 @@
+mô hình,session_id,recall,trễ (s),kiểu,mức
+float32,R2_recon_syn_camera_02_to_camera_05_custom_stealth_rep1_2026-12-16,0.8644578313253012,2.0,quét SYN,stealth
+float32,R2_recon_syn_camera_02_to_camera_05_top1000_stealth_rep1_2026-12-16,0.9924242424242424,30.0,quét SYN,stealth
+float32,R2_recon_syn_camera_02_to_camera_05_top100_stealth_rep1_2026-12-11,0.9542168674698795,20.0,quét SYN,stealth
+float32,R2_recon_syn_camera_02_to_camera_05_top100_stealth_rep3_2026-12-12,1.0,7.0,quét SYN,stealth
+float32,R2_recon_syn_camera_04_to_camera_06_custom_low_rep1_2026-12-16,0.9527272727272728,2.0,quét SYN,low
+float32,R2_recon_syn_camera_04_to_camera_06_top1000_low_rep1_2026-12-16,1.0,2.0,quét SYN,low
+float32,R2_recon_syn_camera_04_to_gateway_01_custom_low_rep1_2026-12-16,0.8659420289855072,43.0,quét SYN,low
+float32,R2_recon_syn_camera_04_to_gateway_01_custom_stealth_rep1_2026-12-16,0.8785529715762274,48.0,quét SYN,stealth
+float32,R2_recon_syn_camera_04_to_gateway_01_full_65k_low_rep1_2026-12-12,0.9960707269155207,17.0,quét SYN,low
+float32,R2_recon_syn_camera_04_to_gateway_01_top1000_low_rep1_2026-12-12,0.9949579831932773,16.0,quét SYN,low
+float32,R2_recon_syn_camera_04_to_gateway_01_top100_low_rep1_2026-12-16,0.9014373716632443,10.0,quét SYN,low
+float32,R2_recon_syn_camera_04_to_gateway_01_top100_stealth_rep1_2026-12-16,0.9070208728652751,2.0,quét SYN,stealth
+float32,R2_recon_syn_camera_05_to_camera_02_top100_low_rep1_2026-12-11,1.0,2.0,quét SYN,low
+float32,R2_recon_syn_gateway_01_to_camera_06_custom_low_rep1_2026-12-14,1.0,29.0,quét SYN,low
+float32,R2_recon_syn_gateway_01_to_camera_06_custom_stealth_rep1_2026-12-14,1.0,19.0,quét SYN,stealth
+float32,R2_recon_syn_gateway_01_to_camera_06_full_65k_low_rep1_2026-12-15,1.0,21.0,quét SYN,low
+float32,R2_recon_syn_gateway_01_to_camera_06_full_65k_stealth_rep1_2026-12-14,1.0,23.0,quét SYN,stealth
+float32,R2_recon_syn_gateway_01_to_camera_06_top1000_low_rep1_2026-12-16,1.0,25.0,quét SYN,low
+float32,R2_recon_syn_gateway_01_to_camera_06_top1000_stealth_rep1_2026-12-15,1.0,23.0,quét SYN,stealth
+float32,R2_recon_syn_gateway_01_to_camera_06_top100_low_rep1_2026-12-14,1.0,25.0,quét SYN,low
+float32,R2_recon_syn_gateway_01_to_camera_06_top100_stealth_rep1_2026-12-15,0.9932432432432432,19.0,quét SYN,stealth
+float32,R3_recon_connect_camera_02_to_camera_05_custom_stealth_rep1_2026-12-16,1.0,13.0,quét connect,stealth
+float32,R3_recon_connect_camera_02_to_camera_05_top100_stealth_rep1_2026-12-11,1.0,24.0,quét connect,stealth
+float32,R3_recon_connect_camera_04_to_camera_06_top100_low_rep1_2026-12-11,1.0,26.0,quét connect,low
+float32,R3_recon_connect_camera_04_to_gateway_01_custom_low_rep1_2026-12-16,1.0,25.0,quét connect,low
+float32,R3_recon_connect_camera_04_to_gateway_01_custom_stealth_rep1_2026-12-16,0.8727272727272727,20.0,quét connect,stealth
+float32,R3_recon_connect_camera_04_to_gateway_01_full_65k_low_rep1_2026-12-12,1.0,25.0,quét connect,low
+float32,R3_recon_connect_gateway_01_to_camera_06_custom_stealth_rep1_2026-12-14,0.9491525423728814,18.0,quét connect,stealth
+float32,R3_recon_connect_gateway_01_to_camera_06_custom_stealth_rep2_2026-12-15,0.9586776859504132,11.0,quét connect,stealth
+float32,R3_recon_connect_gateway_01_to_camera_06_full_65k_low_rep1_2026-12-15,1.0,16.0,quét connect,low
+float32,R3_recon_connect_gateway_01_to_camera_06_top1000_stealth_rep1_2026-12-15,0.9993489583333334,2.0,quét connect,stealth
+float32,R3_recon_connect_gateway_01_to_camera_06_top100_low_rep1_2026-12-15,1.0,23.0,quét connect,low
+float32,R3_recon_connect_gateway_01_to_camera_06_top100_stealth_rep1_2026-12-15,1.0,2.0,quét connect,stealth
+float32,R4_recon_udp_camera_04_to_camera_06_custom_low_rep1_2026-12-16,1.0,2.0,quét UDP,low
+float32,R4_recon_udp_camera_04_to_camera_06_custom_stealth_rep1_2026-12-11,1.0,2.0,quét UDP,stealth
+float32,R4_recon_udp_camera_04_to_gateway_01_custom_low_rep1_2026-12-16,0.9302788844621513,2.0,quét UDP,low
+float32,R4_recon_udp_camera_04_to_gateway_01_custom_stealth_rep1_2026-12-16,0.7433414043583535,2.0,quét UDP,stealth
+float32,R4_recon_udp_camera_04_to_gateway_01_full_65k_low_rep1_2026-12-13,1.0,2.0,quét UDP,low
+float32,R4_recon_udp_camera_04_to_gateway_01_top1000_stealth_rep1_2026-12-12,1.0,2.0,quét UDP,stealth
+float32,R4_recon_udp_camera_04_to_gateway_01_top100_stealth_rep1_2026-12-16,0.8233256351039261,2.0,quét UDP,stealth
+float32,R4_recon_udp_gateway_01_to_camera_06_custom_stealth_rep1_2026-12-14,1.0,2.0,quét UDP,stealth
+float32,R4_recon_udp_gateway_01_to_camera_06_top1000_stealth_rep1_2026-12-15,1.0,11.0,quét UDP,stealth
+float32,R4_recon_udp_gateway_01_to_camera_06_top100_low_rep1_2026-12-15,1.0,2.0,quét UDP,low
+float32,R4_recon_udp_gateway_01_to_camera_06_top100_stealth_rep1_2026-12-15,1.0,2.0,quét UDP,stealth
+int8,R2_recon_syn_camera_02_to_camera_05_custom_stealth_rep1_2026-12-16,0.8343373493975904,2.0,quét SYN,stealth
+int8,R2_recon_syn_camera_02_to_camera_05_top1000_stealth_rep1_2026-12-16,0.9918630751964085,31.0,quét SYN,stealth
+int8,R2_recon_syn_camera_02_to_camera_05_top100_stealth_rep1_2026-12-11,0.9518072289156626,24.0,quét SYN,stealth
+int8,R2_recon_syn_camera_02_to_camera_05_top100_stealth_rep3_2026-12-12,0.9959677419354839,7.0,quét SYN,stealth
+int8,R2_recon_syn_camera_04_to_camera_06_custom_low_rep1_2026-12-16,0.92,2.0,quét SYN,low
+int8,R2_recon_syn_camera_04_to_camera_06_top1000_low_rep1_2026-12-16,1.0,2.0,quét SYN,low
+int8,R2_recon_syn_camera_04_to_gateway_01_custom_low_rep1_2026-12-16,0.8623188405797102,45.0,quét SYN,low
+int8,R2_recon_syn_camera_04_to_gateway_01_custom_stealth_rep1_2026-12-16,0.8785529715762274,48.0,quét SYN,stealth
+int8,R2_recon_syn_camera_04_to_gateway_01_full_65k_low_rep1_2026-12-12,0.9949480774628122,22.0,quét SYN,low
+int8,R2_recon_syn_camera_04_to_gateway_01_top1000_low_rep1_2026-12-12,0.9910364145658264,16.0,quét SYN,low
+int8,R2_recon_syn_camera_04_to_gateway_01_top100_low_rep1_2026-12-16,0.891170431211499,10.0,quét SYN,low
+int8,R2_recon_syn_camera_04_to_gateway_01_top100_stealth_rep1_2026-12-16,0.8842504743833017,2.0,quét SYN,stealth
+int8,R2_recon_syn_camera_05_to_camera_02_top100_low_rep1_2026-12-11,1.0,2.0,quét SYN,low
+int8,R2_recon_syn_gateway_01_to_camera_06_custom_low_rep1_2026-12-14,1.0,29.0,quét SYN,low
+int8,R2_recon_syn_gateway_01_to_camera_06_custom_stealth_rep1_2026-12-14,1.0,19.0,quét SYN,stealth
+int8,R2_recon_syn_gateway_01_to_camera_06_full_65k_low_rep1_2026-12-15,1.0,21.0,quét SYN,low
+int8,R2_recon_syn_gateway_01_to_camera_06_full_65k_stealth_rep1_2026-12-14,1.0,23.0,quét SYN,stealth
+int8,R2_recon_syn_gateway_01_to_camera_06_top1000_low_rep1_2026-12-16,1.0,25.0,quét SYN,low
+int8,R2_recon_syn_gateway_01_to_camera_06_top1000_stealth_rep1_2026-12-15,1.0,23.0,quét SYN,stealth
+int8,R2_recon_syn_gateway_01_to_camera_06_top100_low_rep1_2026-12-14,1.0,25.0,quét SYN,low
+int8,R2_recon_syn_gateway_01_to_camera_06_top100_stealth_rep1_2026-12-15,0.9932432432432432,19.0,quét SYN,stealth
+int8,R3_recon_connect_camera_02_to_camera_05_custom_stealth_rep1_2026-12-16,1.0,13.0,quét connect,stealth
+int8,R3_recon_connect_camera_02_to_camera_05_top100_stealth_rep1_2026-12-11,1.0,24.0,quét connect,stealth
+int8,R3_recon_connect_camera_04_to_camera_06_top100_low_rep1_2026-12-11,1.0,26.0,quét connect,low
+int8,R3_recon_connect_camera_04_to_gateway_01_custom_low_rep1_2026-12-16,1.0,25.0,quét connect,low
+int8,R3_recon_connect_camera_04_to_gateway_01_custom_stealth_rep1_2026-12-16,0.8727272727272727,20.0,quét connect,stealth
+int8,R3_recon_connect_camera_04_to_gateway_01_full_65k_low_rep1_2026-12-12,1.0,25.0,quét connect,low
+int8,R3_recon_connect_gateway_01_to_camera_06_custom_stealth_rep1_2026-12-14,0.9576271186440678,18.0,quét connect,stealth
+int8,R3_recon_connect_gateway_01_to_camera_06_custom_stealth_rep2_2026-12-15,0.9504132231404959,17.0,quét connect,stealth
+int8,R3_recon_connect_gateway_01_to_camera_06_full_65k_low_rep1_2026-12-15,1.0,16.0,quét connect,low
+int8,R3_recon_connect_gateway_01_to_camera_06_top1000_stealth_rep1_2026-12-15,1.0,2.0,quét connect,stealth
+int8,R3_recon_connect_gateway_01_to_camera_06_top100_low_rep1_2026-12-15,1.0,23.0,quét connect,low
+int8,R3_recon_connect_gateway_01_to_camera_06_top100_stealth_rep1_2026-12-15,1.0,2.0,quét connect,stealth
+int8,R4_recon_udp_camera_04_to_camera_06_custom_low_rep1_2026-12-16,1.0,2.0,quét UDP,low
+int8,R4_recon_udp_camera_04_to_camera_06_custom_stealth_rep1_2026-12-11,1.0,2.0,quét UDP,stealth
+int8,R4_recon_udp_camera_04_to_gateway_01_custom_low_rep1_2026-12-16,0.9123505976095617,2.0,quét UDP,low
+int8,R4_recon_udp_camera_04_to_gateway_01_custom_stealth_rep1_2026-12-16,0.7723970944309927,2.0,quét UDP,stealth
+int8,R4_recon_udp_camera_04_to_gateway_01_full_65k_low_rep1_2026-12-13,1.0,2.0,quét UDP,low
+int8,R4_recon_udp_camera_04_to_gateway_01_top1000_stealth_rep1_2026-12-12,1.0,2.0,quét UDP,stealth
+int8,R4_recon_udp_camera_04_to_gateway_01_top100_stealth_rep1_2026-12-16,0.8556581986143187,2.0,quét UDP,stealth
+int8,R4_recon_udp_gateway_01_to_camera_06_custom_stealth_rep1_2026-12-14,1.0,2.0,quét UDP,stealth
+int8,R4_recon_udp_gateway_01_to_camera_06_top1000_stealth_rep1_2026-12-15,1.0,11.0,quét UDP,stealth
+int8,R4_recon_udp_gateway_01_to_camera_06_top100_low_rep1_2026-12-15,1.0,2.0,quét UDP,low
+int8,R4_recon_udp_gateway_01_to_camera_06_top100_stealth_rep1_2026-12-15,1.0,2.0,quét UDP,stealth
+v3,R2_recon_syn_camera_02_to_camera_05_custom_stealth_rep1_2026-12-16,0.9939759036144579,2.0,quét SYN,stealth
+v3,R2_recon_syn_camera_02_to_camera_05_top1000_stealth_rep1_2026-12-16,1.0,2.0,quét SYN,stealth
+v3,R2_recon_syn_camera_02_to_camera_05_top100_stealth_rep1_2026-12-11,1.0,2.0,quét SYN,stealth
+v3,R2_recon_syn_camera_02_to_camera_05_top100_stealth_rep3_2026-12-12,1.0,7.0,quét SYN,stealth
+v3,R2_recon_syn_camera_04_to_camera_06_custom_low_rep1_2026-12-16,1.0,2.0,quét SYN,low
+v3,R2_recon_syn_camera_04_to_camera_06_top1000_low_rep1_2026-12-16,1.0,2.0,quét SYN,low
+v3,R2_recon_syn_camera_04_to_gateway_01_custom_low_rep1_2026-12-16,0.9384057971014492,6.0,quét SYN,low
+v3,R2_recon_syn_camera_04_to_gateway_01_custom_stealth_rep1_2026-12-16,0.937984496124031,27.0,quét SYN,stealth
+v3,R2_recon_syn_camera_04_to_gateway_01_full_65k_low_rep1_2026-12-12,1.0,2.0,quét SYN,low
+v3,R2_recon_syn_camera_04_to_gateway_01_top1000_low_rep1_2026-12-12,1.0,16.0,quét SYN,low
+v3,R2_recon_syn_camera_04_to_gateway_01_top100_low_rep1_2026-12-16,0.997946611909651,10.0,quét SYN,low
+v3,R2_recon_syn_camera_04_to_gateway_01_top100_stealth_rep1_2026-12-16,0.9658444022770398,2.0,quét SYN,stealth
+v3,R2_recon_syn_camera_05_to_camera_02_top100_low_rep1_2026-12-11,1.0,2.0,quét SYN,low
+v3,R2_recon_syn_gateway_01_to_camera_06_custom_low_rep1_2026-12-14,1.0,29.0,quét SYN,low
+v3,R2_recon_syn_gateway_01_to_camera_06_custom_stealth_rep1_2026-12-14,1.0,19.0,quét SYN,stealth
+v3,R2_recon_syn_gateway_01_to_camera_06_full_65k_low_rep1_2026-12-15,1.0,21.0,quét SYN,low
+v3,R2_recon_syn_gateway_01_to_camera_06_full_65k_stealth_rep1_2026-12-14,1.0,23.0,quét SYN,stealth
+v3,R2_recon_syn_gateway_01_to_camera_06_top1000_low_rep1_2026-12-16,1.0,25.0,quét SYN,low
+v3,R2_recon_syn_gateway_01_to_camera_06_top1000_stealth_rep1_2026-12-15,1.0,23.0,quét SYN,stealth
+v3,R2_recon_syn_gateway_01_to_camera_06_top100_low_rep1_2026-12-14,1.0,25.0,quét SYN,low
+v3,R2_recon_syn_gateway_01_to_camera_06_top100_stealth_rep1_2026-12-15,1.0,16.0,quét SYN,stealth
+v3,R3_recon_connect_camera_02_to_camera_05_custom_stealth_rep1_2026-12-16,1.0,13.0,quét connect,stealth
+v3,R3_recon_connect_camera_02_to_camera_05_top100_stealth_rep1_2026-12-11,1.0,24.0,quét connect,stealth
+v3,R3_recon_connect_camera_04_to_camera_06_top100_low_rep1_2026-12-11,1.0,26.0,quét connect,low
+v3,R3_recon_connect_camera_04_to_gateway_01_custom_low_rep1_2026-12-16,1.0,25.0,quét connect,low
+v3,R3_recon_connect_camera_04_to_gateway_01_custom_stealth_rep1_2026-12-16,0.9818181818181818,16.0,quét connect,stealth
+v3,R3_recon_connect_camera_04_to_gateway_01_full_65k_low_rep1_2026-12-12,1.0,25.0,quét connect,low
+v3,R3_recon_connect_gateway_01_to_camera_06_custom_stealth_rep1_2026-12-14,1.0,13.0,quét connect,stealth
+v3,R3_recon_connect_gateway_01_to_camera_06_custom_stealth_rep2_2026-12-15,1.0,10.0,quét connect,stealth
+v3,R3_recon_connect_gateway_01_to_camera_06_full_65k_low_rep1_2026-12-15,1.0,16.0,quét connect,low
+v3,R3_recon_connect_gateway_01_to_camera_06_top1000_stealth_rep1_2026-12-15,1.0,2.0,quét connect,stealth
+v3,R3_recon_connect_gateway_01_to_camera_06_top100_low_rep1_2026-12-15,1.0,23.0,quét connect,low
+v3,R3_recon_connect_gateway_01_to_camera_06_top100_stealth_rep1_2026-12-15,1.0,2.0,quét connect,stealth
+v3,R4_recon_udp_camera_04_to_camera_06_custom_low_rep1_2026-12-16,1.0,2.0,quét UDP,low
+v3,R4_recon_udp_camera_04_to_camera_06_custom_stealth_rep1_2026-12-11,1.0,2.0,quét UDP,stealth
+v3,R4_recon_udp_camera_04_to_gateway_01_custom_low_rep1_2026-12-16,0.99800796812749,2.0,quét UDP,low
+v3,R4_recon_udp_camera_04_to_gateway_01_custom_stealth_rep1_2026-12-16,1.0,2.0,quét UDP,stealth
+v3,R4_recon_udp_camera_04_to_gateway_01_full_65k_low_rep1_2026-12-13,1.0,2.0,quét UDP,low
+v3,R4_recon_udp_camera_04_to_gateway_01_top1000_stealth_rep1_2026-12-12,1.0,2.0,quét UDP,stealth
+v3,R4_recon_udp_camera_04_to_gateway_01_top100_stealth_rep1_2026-12-16,1.0,2.0,quét UDP,stealth
+v3,R4_recon_udp_gateway_01_to_camera_06_custom_stealth_rep1_2026-12-14,1.0,2.0,quét UDP,stealth
+v3,R4_recon_udp_gateway_01_to_camera_06_top1000_stealth_rep1_2026-12-15,1.0,11.0,quét UDP,stealth
+v3,R4_recon_udp_gateway_01_to_camera_06_top100_low_rep1_2026-12-15,1.0,2.0,quét UDP,low
+v3,R4_recon_udp_gateway_01_to_camera_06_top100_stealth_rep1_2026-12-15,1.0,2.0,quét UDP,stealth
+luật đơn giản,R2_recon_syn_camera_02_to_camera_05_custom_stealth_rep1_2026-12-16,0.9548192771084337,2.0,quét SYN,stealth
+luật đơn giản,R2_recon_syn_camera_02_to_camera_05_top1000_stealth_rep1_2026-12-16,0.9969135802469136,13.0,quét SYN,stealth
+luật đơn giản,R2_recon_syn_camera_02_to_camera_05_top100_stealth_rep1_2026-12-11,0.9759036144578314,12.0,quét SYN,stealth
+luật đơn giản,R2_recon_syn_camera_02_to_camera_05_top100_stealth_rep3_2026-12-12,1.0,7.0,quét SYN,stealth
+luật đơn giản,R2_recon_syn_camera_04_to_camera_06_custom_low_rep1_2026-12-16,1.0,2.0,quét SYN,low
+luật đơn giản,R2_recon_syn_camera_04_to_camera_06_top1000_low_rep1_2026-12-16,1.0,2.0,quét SYN,low
+luật đơn giản,R2_recon_syn_camera_04_to_gateway_01_custom_low_rep1_2026-12-16,0.8876811594202898,37.0,quét SYN,low
+luật đơn giản,R2_recon_syn_camera_04_to_gateway_01_custom_stealth_rep1_2026-12-16,0.9354005167958657,27.0,quét SYN,stealth
+luật đơn giản,R2_recon_syn_camera_04_to_gateway_01_full_65k_low_rep1_2026-12-12,1.0,2.0,quét SYN,low
+luật đơn giản,R2_recon_syn_camera_04_to_gateway_01_top1000_low_rep1_2026-12-12,1.0,16.0,quét SYN,low
+luật đơn giản,R2_recon_syn_camera_04_to_gateway_01_top100_low_rep1_2026-12-16,1.0,10.0,quét SYN,low
+luật đơn giản,R2_recon_syn_camera_04_to_gateway_01_top100_stealth_rep1_2026-12-16,0.9601518026565465,2.0,quét SYN,stealth
+luật đơn giản,R2_recon_syn_camera_05_to_camera_02_top100_low_rep1_2026-12-11,1.0,2.0,quét SYN,low
+luật đơn giản,R2_recon_syn_gateway_01_to_camera_06_custom_low_rep1_2026-12-14,1.0,29.0,quét SYN,low
+luật đơn giản,R2_recon_syn_gateway_01_to_camera_06_custom_stealth_rep1_2026-12-14,1.0,19.0,quét SYN,stealth
+luật đơn giản,R2_recon_syn_gateway_01_to_camera_06_full_65k_low_rep1_2026-12-15,1.0,21.0,quét SYN,low
+luật đơn giản,R2_recon_syn_gateway_01_to_camera_06_full_65k_stealth_rep1_2026-12-14,1.0,23.0,quét SYN,stealth
+luật đơn giản,R2_recon_syn_gateway_01_to_camera_06_top1000_low_rep1_2026-12-16,1.0,25.0,quét SYN,low
+luật đơn giản,R2_recon_syn_gateway_01_to_camera_06_top1000_stealth_rep1_2026-12-15,1.0,23.0,quét SYN,stealth
+luật đơn giản,R2_recon_syn_gateway_01_to_camera_06_top100_low_rep1_2026-12-14,1.0,25.0,quét SYN,low
+luật đơn giản,R2_recon_syn_gateway_01_to_camera_06_top100_stealth_rep1_2026-12-15,1.0,16.0,quét SYN,stealth
+luật đơn giản,R3_recon_connect_camera_02_to_camera_05_custom_stealth_rep1_2026-12-16,1.0,13.0,quét connect,stealth
+luật đơn giản,R3_recon_connect_camera_02_to_camera_05_top100_stealth_rep1_2026-12-11,1.0,24.0,quét connect,stealth
+luật đơn giản,R3_recon_connect_camera_04_to_camera_06_top100_low_rep1_2026-12-11,1.0,26.0,quét connect,low
+luật đơn giản,R3_recon_connect_camera_04_to_gateway_01_custom_low_rep1_2026-12-16,1.0,25.0,quét connect,low
+luật đơn giản,R3_recon_connect_camera_04_to_gateway_01_custom_stealth_rep1_2026-12-16,1.0,13.0,quét connect,stealth
+luật đơn giản,R3_recon_connect_camera_04_to_gateway_01_full_65k_low_rep1_2026-12-12,1.0,25.0,quét connect,low
+luật đơn giản,R3_recon_connect_gateway_01_to_camera_06_custom_stealth_rep1_2026-12-14,1.0,13.0,quét connect,stealth
+luật đơn giản,R3_recon_connect_gateway_01_to_camera_06_custom_stealth_rep2_2026-12-15,1.0,10.0,quét connect,stealth
+luật đơn giản,R3_recon_connect_gateway_01_to_camera_06_full_65k_low_rep1_2026-12-15,1.0,16.0,quét connect,low
+luật đơn giản,R3_recon_connect_gateway_01_to_camera_06_top1000_stealth_rep1_2026-12-15,1.0,2.0,quét connect,stealth
+luật đơn giản,R3_recon_connect_gateway_01_to_camera_06_top100_low_rep1_2026-12-15,1.0,23.0,quét connect,low
+luật đơn giản,R3_recon_connect_gateway_01_to_camera_06_top100_stealth_rep1_2026-12-15,1.0,2.0,quét connect,stealth
+luật đơn giản,R4_recon_udp_camera_04_to_camera_06_custom_low_rep1_2026-12-16,1.0,2.0,quét UDP,low
+luật đơn giản,R4_recon_udp_camera_04_to_camera_06_custom_stealth_rep1_2026-12-11,1.0,2.0,quét UDP,stealth
+luật đơn giản,R4_recon_udp_camera_04_to_gateway_01_custom_low_rep1_2026-12-16,0.9880478087649402,2.0,quét UDP,low
+luật đơn giản,R4_recon_udp_camera_04_to_gateway_01_custom_stealth_rep1_2026-12-16,1.0,2.0,quét UDP,stealth
+luật đơn giản,R4_recon_udp_camera_04_to_gateway_01_full_65k_low_rep1_2026-12-13,1.0,2.0,quét UDP,low
+luật đơn giản,R4_recon_udp_camera_04_to_gateway_01_top1000_stealth_rep1_2026-12-12,1.0,2.0,quét UDP,stealth
+luật đơn giản,R4_recon_udp_camera_04_to_gateway_01_top100_stealth_rep1_2026-12-16,1.0,2.0,quét UDP,stealth
+luật đơn giản,R4_recon_udp_gateway_01_to_camera_06_custom_stealth_rep1_2026-12-14,1.0,2.0,quét UDP,stealth
+luật đơn giản,R4_recon_udp_gateway_01_to_camera_06_top1000_stealth_rep1_2026-12-15,1.0,11.0,quét UDP,stealth
+luật đơn giản,R4_recon_udp_gateway_01_to_camera_06_top100_low_rep1_2026-12-15,1.0,2.0,quét UDP,low
+luật đơn giản,R4_recon_udp_gateway_01_to_camera_06_top100_stealth_rep1_2026-12-15,1.0,2.0,quét UDP,stealth

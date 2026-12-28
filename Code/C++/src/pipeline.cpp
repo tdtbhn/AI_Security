@@ -21,7 +21,7 @@ enum class CtSource : uint8_t {
 
 }  // namespace
 
-Pipeline::Pipeline(PipelineConfig cfg, TfliteModel& model, OutputFn out)
+Pipeline::Pipeline(PipelineConfig cfg, Model& model, OutputFn out)
     : cfg_(std::move(cfg)),
       model_(model),
       out_(std::move(out)),
@@ -346,7 +346,7 @@ void Pipeline::run_aggregator() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// T4: suy luận. Chỉ luồng này đụng tới TFLite interpreter (interpreter không an toàn đa luồng).
+// T4: suy luận. Chỉ luồng này dùng tới mô hình (interpreter của TFLite không an toàn đa luồng).
 void Pipeline::run_inference() {
     Detector det(model_, cfg_.det);
     RowsMsg r;
@@ -354,7 +354,7 @@ void Pipeline::run_inference() {
         SecondResult out;
         out.sec = r.sec;
         out.preds = det.process_second(r.sec, r.rows);
-        if (!det.ok()) set_error("TFLite lỗi ở giây " + std::to_string(r.sec));
+        if (!det.ok()) set_error("mô hình lỗi ở giây " + std::to_string(r.sec));
         windows_.store(det.num_windows(), std::memory_order_relaxed);
         batches_.store(det.num_batches(), std::memory_order_relaxed);
         infer_ms_.store(det.total_infer_ms(), std::memory_order_relaxed);

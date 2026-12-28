@@ -70,7 +70,7 @@ Với mỗi giây dữ liệu:
 Code/Deploy/
 ├── inc/            header (.h), có mô tả từng hàm
 ├── src/            mã nguồn (.cc); chương trình bắt đầu từ main.cc
-├── model/          mô hình .tflite và quant_info.json (tên lớp, tên đặc trưng)
+├── model/          mô hình .tflite (float32: v4, đang dùng; int8: v3) và quant_info.json (tên lớp, tên đặc trưng)
 ├── scripts/        build.sh, push.sh
 ├── cmake/          cấu hình CMake để build TensorFlow Lite cho router
 ├── Makefile
@@ -235,7 +235,8 @@ Router dùng dải địa chỉ khác thì phải đặt cả `--lan` và `--rou
 
 ## 9. Giới hạn đã biết
 
-- **Có báo nhầm.** Ba phiên mạng bình thường thu ngày 24/12/2026 bị báo nhầm 7 lần, là flood UDP hoặc quét mạng. Nguyên nhân nằm ở mô hình.
+- **Có báo nhầm.** Mô hình v4 (28/12/2026) báo nhầm quét mạng 10 lần trong hai phiên mở app xem camera thu ngày 28/12/2026; mô hình v3 trước đó nhầm 40 lần. Nguyên nhân nằm ở mô hình.
+- **Có thể bỏ sót bài quét chỉ khoảng 7 cổng**, vì nó giống lúc mở app xem camera. Trên dữ liệu thử bên ngoài, v4 phát hiện 376/425 bài quét, v3 415/425.
 - **Khả năng phát hiện mới được đo trên dữ liệu đã thu.** Chương trình tìm ra 27/27 thiết bị tấn công trong 12 phiên flood ngày 21/12/2026. Chưa rõ các phiên này có nằm trong dữ liệu train không, và chưa có phép đo tương tự khi chạy trực tiếp trên router.
 - **Không báo ngay lập tức.** Cần ít nhất 3 giây tấn công liên tiếp. Trên dữ liệu đã thu, SYN flood từ nhiều thiết bị cùng lúc mất 8–33 giây mới được báo.
 - **Gần như không thấy quét mạng giữa hai thiết bị Wi-Fi.** Với cấu hình Wi-Fi hiện tại của router, gói giữa hai máy Wi-Fi không đi qua `br-lan` và cũng không vào conntrack. Chỉ còn thấy các gói hỏi ARP.
