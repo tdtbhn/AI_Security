@@ -1,4 +1,4 @@
-// Bộ đếm theo (thiết bị, giây) và 27 đặc trưng của mô hình.
+// Bộ đếm theo (thiết bị, giây) và 32 đặc trưng của mô hình.
 //
 // Cùng cách tính với Code/NoteBook/data_processing.ipynb: split_directions, count_per_second, ct_from_pcap,
 // lan_counters (đếm), pcap_features, ct_features (đổi bộ đếm thành đặc trưng).
@@ -17,9 +17,10 @@
 
 namespace iotguard {
 
-constexpr int kNumPcapFeatures = 20;  // nhánh A: 16 đặc trưng ra ngoài + 4 đặc trưng LAN
+constexpr int kNumPcapFeatures = 25;  // nhánh A: 16 đặc trưng ra ngoài + 9 đặc trưng LAN
 constexpr int kNumCtFeatures = 7;     // nhánh B
 // Mô hình cũ nhận ít đặc trưng hơn, luôn là các cột đầu
+constexpr int kNumPcapFeaturesV4 = 20;  // v3, v4: chỉ 4 đặc trưng LAN đầu
 constexpr int kNumPcapFeaturesV2 = 16;  // không có đặc trưng LAN
 constexpr int kNumCtFeaturesV1 = 4;     // chỉ UDP chưa có trả lời
 
@@ -51,6 +52,13 @@ struct SecondCounters {
     uint32_t lan_targets_60 = 0;  // (IP, giao thức, cổng) mà thiết bị gửi SYN hoặc UDP tới
     uint32_t lan_refused_60 = 0;  // đích trong số đó đã từ chối: TCP RST hoặc ICMP unreachable
     uint32_t lan_arp_60 = 0;      // IP mà thiết bị hỏi bằng ARP
+    // Để phân biệt các kiểu quét
+    uint32_t lan_udp_60 = 0;          // đích UDP trong lan_targets_60
+    uint32_t lan_udp_refused_60 = 0;  // đích UDP trong lan_refused_60
+    uint32_t lan_raw_syn_60 = 0;      // (IP, cổng) nhận SYN "thô" (header ngắn hơn hệ điều hành gửi: nmap -sS)
+    // Để nhận ra dò mật khẩu: số kết nối tới cổng đăng nhập trong LAN trong 600 giây gần nhất
+    uint32_t login_same_600 = 0;  // tới đích (IP, cổng) được gõ nhiều nhất
+    uint32_t login_all_600 = 0;   // tới mọi đích
 };
 
 // pcap_features() + ct_features() của notebook, cho một giây.
@@ -119,10 +127,19 @@ private:
         double last_seen = 0.0;   // để xóa trạng thái cũ
         bool replied = false;     // UDP: đã có gói chiều ngược lại (giống trạng thái conntrack)
     };
-    static constexpr int64_t kLanMemory = 60;  // MEMORY trong data_processing.ipynb
+    // MEMORY, LOGIN_MEMORY, RAW_SYN_HDR trong data_processing.ipynb
+    static constexpr int64_t kLanMemory = 60;
+    static constexpr int64_t kLoginMemory = 600;
+    static constexpr uint8_t kRawSynHeader = 32;  // SYN của hệ điều hành có option, header 32-40 byte; nmap -sS: 24
     // Một đích trong LAN: IP, giao thức, cổng (cổng -1 thành 0)
     static uint64_t lan_key(uint32_t ip, uint8_t proto, int32_t port) {
         return (uint64_t(ip) << 32) | (uint64_t(proto) << 24) | uint32_t(port + 1);
+    }
+    static uint8_t lan_key_proto(uint64_t key) { return uint8_t(key >> 24); }
+    static bool is_login_port(int32_t port);
+    // Một kết nối đăng nhập: IP, cổng đích, cổng nguồn. Bỏ 16 bit cuối thì còn đích (IP, cổng đích).
+    static uint64_t login_key(uint32_t ip, int32_t dport, int32_t sport) {
+        return (uint64_t(ip) << 32) | (uint64_t(uint16_t(dport)) << 16) | uint16_t(sport);
     }
     struct Device {
         Mac mac{};
@@ -136,10 +153,15 @@ private:
         struct UdpSecond { uint32_t out = 0, in = 0; };
         std::unordered_map<FlowKey, UdpSecond, FlowKeyHash> udp_sec;  // gói ra/vào trong giây
         std::unordered_map<FlowKey, FlowWindow, FlowKeyHash> udp_win;
-        // Đích trong LAN -> giây gần nhất gõ vào / bị từ chối / hỏi ARP. Mục cũ hơn kLanMemory giây bị xóa.
-        std::unordered_map<uint64_t, int64_t> lan_probed, lan_refused;
+        // Đích trong LAN -> giây gần nhất gõ vào / bị từ chối / nhận SYN thô / hỏi ARP. Mục cũ hơn kLanMemory
+        // giây bị xóa.
+        std::unordered_map<uint64_t, int64_t> lan_probed, lan_refused, lan_raw_syn;
         std::unordered_map<uint32_t, int64_t> lan_arp;
         std::unordered_set<uint64_t> refused_now;  // đích từ chối trong giây đang mở, chưa xét đã gõ hay chưa
+        // Kết nối đăng nhập -> giây gần nhất có SYN (mục cũ hơn kLoginMemory giây bị xóa), và số kết nối còn
+        // lại theo đích, cập nhật cùng lúc với bảng trên để khỏi đếm lại từ đầu mỗi giây
+        std::unordered_map<uint64_t, int64_t> logins;
+        std::unordered_map<uint64_t, uint32_t> logins_per_target;
     };
 
     bool is_local(uint32_t ip) const;
@@ -148,6 +170,7 @@ private:
     void close_second(int64_t sec, const EmitFn& emit);
     void count_out(Device& d, const PacketInfo& p);
     void count_in(Device& d, const PacketInfo& p);
+    void count_lan_out(Device& d, const PacketInfo& p);
     static void update_lan(Device& d, int64_t sec);
 
     ExtractorConfig cfg_;

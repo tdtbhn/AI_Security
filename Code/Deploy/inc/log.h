@@ -50,8 +50,8 @@ std::string duration_text(int64_t seconds);
    25/12 11:01:49  [HẾT TẤN CÔNG]   aa:bb:cc:dd:ee:01 (192.168.1.50) flood ICMP, kéo dài 31 giây
    @endverbatim
  *
- * Đang tấn công mà đổi kiểu (ví dụ quét xong rồi flood): thêm một dòng [TẤN CÔNG] với kiểu mới, không có
- * [HẾT TẤN CÔNG] ở giữa. Giờ in ra là giờ của giây dữ liệu, sớm hơn lúc dòng hiện ra khoảng 1 giây.
+ * Đang tấn công mà đổi kiểu (ví dụ quét xong rồi flood, hoặc đổi kiểu quét): thêm một dòng [TẤN CÔNG] với kiểu mới,
+ * không có [HẾT TẤN CÔNG] ở giữa. Giờ in ra là giờ của giây dữ liệu, sớm hơn lúc dòng hiện ra khoảng 1 giây.
  */
 class AlarmPrinter {
 public:
@@ -59,8 +59,9 @@ public:
      * @brief Tạo bộ in, chưa có đợt tấn công nào.
      * @param[in] live_clock Đồng hồ của chế độ trực tiếp, để in đúng giờ hệ thống; nullptr khi đọc file.
      *                       Phải sống lâu hơn đối tượng này.
+     * @param[in] num_classes Số lớp của mô hình: mô hình v3, v4 gộp mọi kiểu quét vào một lớp nên in tên chung.
      */
-    explicit AlarmPrinter(const LiveClock* live_clock) : clock_(live_clock) {}
+    AlarmPrinter(const LiveClock* live_clock, int num_classes) : clock_(live_clock), num_classes_(num_classes) {}
     /**
      * @brief In các đợt tấn công bắt đầu, đổi kiểu hoặc kết thúc ở một giây.
      *
@@ -90,7 +91,11 @@ private:
         int64_t start = 0, last = 0;  ///< giây đầu và giây mới nhất còn cảnh báo
     };
 
+    /** @brief Tên kiểu tấn công để in ra. @param[in] cls Lớp mô hình dự đoán. @return Ví dụ "flood ICMP". */
+    const char* attack_name(int cls) const;
+
     const LiveClock* clock_;
+    int num_classes_;
     Mutex mu_;
     std::map<uint64_t, Attack> active_;
     uint64_t alarms_ = 0;

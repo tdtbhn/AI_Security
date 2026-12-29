@@ -7,18 +7,28 @@
 namespace iotguard
 {
 
-    const char *const kClassNames[kNumClasses] = {"normal", "syn", "icmp", "udp", "scan"};
+    const char *const kClassNames[kNumClasses] = {"normal", "syn", "icmp", "udp", "ping_sweep",
+                                                 "scan_syn", "scan_connect", "scan_udp", "brute"};
+
+    // Lớp đại diện cho nhóm của một lớp: ba lớp flood chung một nhóm, bốn lớp quét chung một nhóm.
+    static int group_of(int cls)
+    {
+        if (cls >= kFirstScan && cls <= kLastScan)
+            return kFirstScan;
+        return cls >= 1 && cls < kFirstScan ? 1 : cls;
+    }
 
     Detector::Detector(Model &model, DetectorConfig cfg)
         : model_(model), cfg_(cfg), L_(std::max(model.T(), model.T_ct())) {}
 
     bool Detector::supports(const Model &model)
     {
-        // v3, v4: 20 đặc trưng pcap, 5 lớp. Mô hình v1/v2 (16 đặc trưng, 4 lớp, không có scan) vẫn chạy được.
-        const bool v3 = model.F() == kNumPcapFeatures && model.num_classes() == kNumClasses;
+        // v5: 25 đặc trưng pcap, 9 lớp. v3, v4 (20 đặc trưng, 5 lớp) và v1, v2 (16 đặc trưng, 4 lớp) vẫn chạy được.
+        const bool v5 = model.F() == kNumPcapFeatures && model.num_classes() == kNumClasses;
+        const bool v4 = model.F() == kNumPcapFeaturesV4 && model.num_classes() == kNumClassesV4;
         const bool v2 = model.F() == kNumPcapFeaturesV2 && model.num_classes() == kNumClassesV2;
         const bool ct_ok = model.F_ct() == kNumCtFeatures || (v2 && model.F_ct() == kNumCtFeaturesV1);
-        return (v3 || v2) && ct_ok;
+        return (v5 || v4 || v2) && ct_ok;
     }
 
     // Chép các cột đầu mà mô hình nhận (mô hình cũ nhận ít đặc trưng hơn) của `rows` giây cuối.
@@ -47,15 +57,16 @@ namespace iotguard
             if (r.sec != h.last_sec + 1)
             { // có khoảng trống: bắt đầu lại, giống "không vắt cửa sổ qua khoảng trống"
                 h.filled = 0;
-                h.run = h.cls = h.cls_run = h.alarm_cls = 0;
+                h.run = h.cls = h.cls_run = h.group_run = h.alarm_cls = 0;
             }
             h.last_sec = r.sec;
             // Dịch bộ đệm lên một giây rồi ghi giây mới vào dòng cuối
             std::memmove(h.pcap.data(), h.pcap.data() + F, sizeof(float) * F * (L_ - 1));
             std::memmove(h.ct.data(), h.ct.data() + Fc, sizeof(float) * Fc * (L_ - 1));
             compute_features(r.c, h.pcap.data() + size_t(L_ - 1) * F, h.ct.data() + size_t(L_ - 1) * Fc);
-            // Cùng thứ tự với kClassNames; UDP lấy từ conntrack vì router có thể offload luồng khỏi pcap
-            h.flood[size_t(r.sec % kRateSeconds)] = {0, r.c.syn_out, r.c.icmp_echo_out, r.c.ct_udp_oneway_pkts, 0};
+            // Cùng thứ tự với kClassNames, quét và brute để 0.
+            // UDP lấy từ conntrack vì router có thể offload luồng khỏi pcap
+            h.flood[size_t(r.sec % kRateSeconds)] = {0, r.c.syn_out, r.c.icmp_echo_out, r.c.ct_udp_oneway_pkts};
             h.filled = std::min(h.filled + 1, L_);
             if (h.filled < L_)
                 continue;
@@ -89,7 +100,7 @@ namespace iotguard
             for (int i = 0; i < n; ++i)
             {
                 History &h = *batch_hist_[i];
-                h.run = h.cls_run = 0;
+                h.run = h.cls_run = h.group_run = 0;
                 out_[i].alarm = h.alarm_cls != 0;
             }
             return out_;
@@ -108,6 +119,7 @@ namespace iotguard
             p.cls = int(std::max_element(p.prob.begin(), p.prob.end()) - p.prob.begin());
             h.run = p.cls != 0 ? h.run + 1 : 0;
             h.cls_run = p.cls == h.cls ? h.cls_run + 1 : 1;
+            h.group_run = group_of(p.cls) == group_of(h.cls) ? h.group_run + 1 : 1;
             h.cls = p.cls;
             for (const auto &s : h.flood)
                 p.pps += double(s[p.cls]) / kRateSeconds;
@@ -115,10 +127,12 @@ namespace iotguard
             const int was = h.alarm_cls;
             const bool steady = h.cls_run >= cfg_.alarm_k;
             bool fire = p.cls != 0 && p.cls != was && h.run >= cfg_.alarm_k;
-            if (p.cls == kScan)
-                fire = fire && steady;
+            if (was != 0)
+                fire = fire && steady; // đổi loại: cần đủ k giây cùng lớp
+            if (p.cls >= kFirstScan)
+                fire = fire && h.group_run >= cfg_.alarm_k; // quét, brute: k giây cùng nhóm, không xét tốc độ
             else
-                fire = fire && p.pps >= cfg_.min_pps && (was == 0 || steady); // đổi loại: cần đủ k giây cùng lớp
+                fire = fire && p.pps >= cfg_.min_pps;
             if (p.cls == 0)
                 h.alarm_cls = 0;
             else if (fire)

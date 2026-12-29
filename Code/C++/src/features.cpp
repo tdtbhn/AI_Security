@@ -30,6 +30,11 @@ void compute_features(const SecondCounters& c, float pcap[kNumPcapFeatures], flo
     pcap[17] = float(std::log1p(double(c.lan_refused_60)));
     pcap[18] = float(std::min(c.lan_refused_60 / std::max<double>(c.lan_targets_60, 5.0), 1.0));
     pcap[19] = float(std::log1p(double(c.lan_arp_60)));
+    pcap[20] = float(std::log1p(double(c.lan_udp_60)));
+    pcap[21] = float(std::log1p(double(c.lan_udp_refused_60)));
+    pcap[22] = float(std::log1p(double(c.lan_raw_syn_60)));
+    pcap[23] = float(std::log1p(double(c.login_same_600)));
+    pcap[24] = float(std::log1p(double(c.login_all_600)));
 
     ct[0] = float(std::log1p(double(c.ct_udp_unrep_pkts)));
     ct[1] = float(std::log1p(double(c.ct_udp_unrep_flows)));
@@ -53,6 +58,13 @@ bool FeatureExtractor::is_local(uint32_t ip) const {
 
 bool FeatureExtractor::is_lan_host(uint32_t ip) const {
     return (ip & cfg_.lan_mask) == cfg_.lan_net && ip != (cfg_.lan_net | ~cfg_.lan_mask);
+}
+
+bool FeatureExtractor::is_login_port(int32_t port) {
+    switch (port) {  // LOGIN_PORTS: FTP, SSH, telnet, RDP, VNC
+        case 21: case 22: case 23: case 2222: case 2323: case 3389: case 5900: return true;
+        default: return false;
+    }
 }
 
 FeatureExtractor::Device& FeatureExtractor::device(const Mac& mac, int64_t sec) {
@@ -95,8 +107,7 @@ void FeatureExtractor::on_packet(const PacketInfo& p, const EmitFn& emit) {
         Device& d = device(p.eth_src, cur_sec_);
         if ((p.ip_src & cfg_.lan_mask) == cfg_.lan_net) ip_to_mac_[p.ip_src] = p.eth_src;
         if (!is_local(p.ip_dst)) count_out(d, p);
-        else if (is_lan_host(p.ip_dst) && (p.proto == 17 || (p.proto == 6 && (p.tcp_flags & 0x12) == 0x02)))
-            d.lan_probed[lan_key(p.ip_dst, p.proto, p.dport)] = cur_sec_;
+        else if (is_lan_host(p.ip_dst)) count_lan_out(d, p);
     }
     // Chiều về: MAC đích là thiết bị (unicast, không phải router/hạ tầng)
     const bool unicast = (p.eth_dst[0] & 0x01) == 0;
@@ -163,21 +174,59 @@ void FeatureExtractor::count_in(Device& d, const PacketInfo& p) {
     }
 }
 
+// Thiết bị gửi SYN hoặc UDP tới máy khác trong LAN: nhớ đích, và nhớ kết nối nếu là cổng đăng nhập.
+void FeatureExtractor::count_lan_out(Device& d, const PacketInfo& p) {
+    const bool syn = p.proto == 6 && (p.tcp_flags & 0x12) == 0x02;
+    if (!syn && p.proto != 17) return;
+    const uint64_t target = lan_key(p.ip_dst, p.proto, p.dport);
+    d.lan_probed[target] = cur_sec_;
+    if (!syn) return;
+    if (p.tcp_header_len < kRawSynHeader) d.lan_raw_syn[target] = cur_sec_;
+    if (is_login_port(p.dport)) {
+        const uint64_t conn = login_key(p.ip_dst, p.dport, p.sport);
+        if (d.logins.insert_or_assign(conn, cur_sec_).second) ++d.logins_per_target[conn >> 16];
+    }
+}
+
 // lan_counters() cho một giây: cập nhật bảng "đích -> giây gần nhất" rồi đếm số đích còn trong bộ nhớ.
 void FeatureExtractor::update_lan(Device& d, int64_t sec) {
-    auto age = [sec](auto& table) {
-        for (auto it = table.begin(); it != table.end();)
-            it = sec - it->second >= kLanMemory ? table.erase(it) : std::next(it);
+    SecondCounters& c = d.cur;
+    // Trả về số mục còn lại; udp: riêng số đích UDP trong đó
+    auto age = [sec](auto& table, uint32_t* udp = nullptr) {
+        uint32_t n_udp = 0;
+        for (auto it = table.begin(); it != table.end();) {
+            if (sec - it->second >= kLanMemory) {
+                it = table.erase(it);
+                continue;
+            }
+            if (udp && lan_key_proto(it->first) == 17) ++n_udp;
+            ++it;
+        }
+        if (udp) *udp = n_udp;
         return static_cast<uint32_t>(table.size());
     };
-    d.cur.lan_targets_60 = age(d.lan_probed);
+    c.lan_targets_60 = age(d.lan_probed, &c.lan_udp_60);
+    c.lan_raw_syn_60 = age(d.lan_raw_syn);
     // Chỉ tính là từ chối khi thiết bị vừa gõ vào đúng đích đó. Nếu không, máy BỊ quét cũng nhận nhiều RST
     // từ máy quét và trông như đang đi quét.
     for (uint64_t key : d.refused_now)
         if (d.lan_probed.count(key)) d.lan_refused[key] = sec;
     d.refused_now.clear();
-    d.cur.lan_refused_60 = age(d.lan_refused);
-    d.cur.lan_arp_60 = age(d.lan_arp);
+    c.lan_refused_60 = age(d.lan_refused, &c.lan_udp_refused_60);
+    c.lan_arp_60 = age(d.lan_arp);
+
+    for (auto it = d.logins.begin(); it != d.logins.end();) {
+        if (sec - it->second < kLoginMemory) {
+            ++it;
+            continue;
+        }
+        const auto target = d.logins_per_target.find(it->first >> 16);
+        if (--target->second == 0) d.logins_per_target.erase(target);
+        it = d.logins.erase(it);
+    }
+    c.login_all_600 = static_cast<uint32_t>(d.logins.size());
+    c.login_same_600 = 0;
+    for (const auto& kv : d.logins_per_target) c.login_same_600 = std::max(c.login_same_600, kv.second);
 }
 
 void FeatureExtractor::close_second(int64_t sec, const EmitFn& emit) {

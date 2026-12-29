@@ -3,7 +3,10 @@
 Chương trình C++ chạy trên router OpenWrt, theo dõi từng thiết bị trong mạng LAN và báo khi một thiết bị:
 
 - **flood ra ngoài LAN** bằng gói SYN, ICMP hoặc UDP (thiết bị bị lợi dụng để tấn công máy khác);
-- **quét mạng LAN** (dò máy và cổng của các thiết bị khác).
+- **quét mạng LAN** (dò máy và cổng của các thiết bị khác). Mô hình v5 nói rõ quét ping, quét cổng SYN, connect hay UDP; mô hình v4 chỉ báo chung là quét mạng;
+- **dò mật khẩu** của máy khác trong LAN, tức kết nối lặp lại nhiều lần tới cổng đăng nhập như telnet, SSH (chỉ có ở mô hình v5).
+
+> **Mô hình trong `model/` hiện vẫn là v4.** Mã nguồn đã chạy được cả v4 và v5, tự nhận ra bản nào từ kích thước đầu vào và đầu ra. Cách thay bằng v5 sau khi train nằm ở [mục 6](#thay-mô-hình-v5).
 
 Chương trình tự bắt gói trên `br-lan` và đọc bảng conntrack của kernel, rồi đưa số liệu mỗi giây vào một mô hình TCN chạy bằng ONNX Runtime. Nó chỉ báo ra màn hình, không tự chặn thiết bị.
 
@@ -55,10 +58,15 @@ T1 đến T5 là năm luồng pthread, nối nhau bằng hàng đợi có giới
 Với mỗi giây dữ liệu:
 
 1. **Đếm.** T3 đếm gói của từng thiết bị (xác định theo MAC) và ghép với phần tăng của bảng conntrack trong giây đó.
-2. **Đổi thành 27 đặc trưng.** 16 đặc trưng về gói đi ra và vào từ Internet, 4 đặc trưng về việc dò các máy trong LAN, 7 đặc trưng UDP từ conntrack.
-3. **Ghép cửa sổ.** Mô hình nhận 10 giây cuối của 20 đặc trưng đầu và 30 giây cuối của 7 đặc trưng conntrack.
-4. **Dự đoán.** Mỗi thiết bị được xếp vào một trong 5 lớp: bình thường, flood SYN, flood ICMP, flood UDP, quét mạng.
-5. **Áp luật báo.** Báo khi 3 giây liên tiếp đều bị dự đoán là tấn công. Flood phải đạt thêm ít nhất 10 gói/giây. Quét mạng gửi rất ít gói nên không xét tốc độ, nhưng cả 3 giây đều phải là quét mạng. Đợt tấn công kết thúc ở giây đầu tiên được dự đoán là bình thường.
+2. **Đổi thành 32 đặc trưng.** 25 đặc trưng đếm từ gói: 16 về gói đi ra và vào từ Internet, 7 về việc dò các máy trong LAN (trong 60 giây gần nhất), 2 về kết nối tới cổng đăng nhập trong LAN (trong 10 phút gần nhất). 7 đặc trưng UDP lấy từ conntrack.
+3. **Ghép cửa sổ.** Mô hình nhận 10 giây cuối của các đặc trưng đếm từ gói và 30 giây cuối của 7 đặc trưng conntrack. Mô hình v4 chỉ nhận 20 cột đầu trong 25 cột.
+4. **Dự đoán.** Mỗi thiết bị được xếp vào một trong 9 lớp: bình thường, 3 lớp flood, 4 lớp quét, dò mật khẩu. Mô hình v4 có 5 lớp: bình thường, 3 lớp flood, quét mạng.
+5. **Áp luật báo.** Báo khi 3 giây liên tiếp đều bị dự đoán là tấn công, và thêm điều kiện của từng nhóm:
+   - **Flood:** ít nhất 10 gói/giây.
+   - **Quét mạng:** cả 3 giây đều là quét, không cần cùng một kiểu quét. Không xét tốc độ, vì quét gửi rất ít gói.
+   - **Dò mật khẩu:** cả 3 giây đều là dò mật khẩu. Không xét tốc độ.
+
+   Đang báo mà thiết bị chuyển sang kiểu khác thì báo lại khi đủ 3 giây liên tiếp đúng kiểu mới. Đợt tấn công kết thúc ở giây đầu tiên được dự đoán là bình thường.
 
 **30 giây đầu chưa báo được gì.** Mô hình cần đủ 30 giây dữ liệu của một thiết bị. Thiết bị mới vào mạng cũng phải chờ như vậy.
 
@@ -71,6 +79,7 @@ Code/Deploy/
 ├── inc/            header (.h), có mô tả từng hàm
 ├── src/            mã nguồn (.cc); chương trình bắt đầu từ main.cc
 ├── model/          mô hình (.onnx: v4, đang dùng; .tflite: v4 float32, v3 int8) và quant_info.json (tên lớp, tên đặc trưng)
+├── docs/           sơ đồ (.drawio), vẽ theo mô hình v5: 25 đặc trưng pcap, 9 lớp
 ├── scripts/        build.sh, push.sh
 ├── cmake/          cấu hình CMake để build ONNX Runtime, TensorFlow Lite cho router
 ├── Makefile
@@ -101,7 +110,7 @@ Mỗi module là một nhóm chức năng, gồm file `inc/<tên>.h` và file `s
 | --- | --- |
 | [packet](inc/packet.h) | Kiểu dùng chung cho MAC, IPv4 và gói tin; lấy MAC, IP, cổng, cờ TCP... từ một frame Ethernet |
 | [conntrack](inc/conntrack.h) | Tính số gói UDP mới giữa hai lần chụp bảng conntrack, nhận ra luồng gần như chỉ gửi một chiều; tách log conntrack dạng văn bản |
-| [features](inc/features.h) | Đếm gói theo từng thiết bị, từng giây, rồi đổi các số đếm thành 27 đặc trưng |
+| [features](inc/features.h) | Đếm gói theo từng thiết bị, từng giây, rồi đổi các số đếm thành 32 đặc trưng |
 | [model](inc/model.h) | Nạp và chạy mô hình. Mỗi chương trình có một bộ chạy, chọn lúc build: [model_onnx.cc](src/model_onnx.cc) (mặc định) hoặc [model_tflite.cc](src/model_tflite.cc). Mô hình float32 đã nằm sẵn trong chương trình |
 | [detector](inc/detector.h) | Ghép cửa sổ, gọi mô hình và áp luật báo |
 
@@ -182,6 +191,26 @@ Hoặc khi đã đăng nhập SSH vào router:
 - **Bộ đếm conntrack phải bật.** Nếu đang tắt, chương trình dừng ngay và in lệnh cần chạy: `sysctl -w net.netfilter.nf_conntrack_acct=1`.
 - **Tài nguyên:** ước tính khoảng 60 MB RAM khi theo dõi khoảng 10 thiết bị, chưa đo trên router. Bản TFLite đo trên router khoảng 15 MB; chạy giả lập trên PC, bản ONNX dùng nhiều hơn khoảng 40–45 MB.
 
+### Thay mô hình v5
+
+Làm sau khi đã train xong và `evaluate_model.ipynb` cho kết quả đạt. Gõ trên máy tính, ở thư mục gốc của repo:
+
+```bash
+V5=Output_Model/smarthome_v5/models_aug
+
+# Bản mặc định (ONNX). Các notebook không tạo file .onnx, phải đổi từ .keras; cần tensorflow và tf2onnx
+python3 -c "import keras; keras.models.load_model('$V5/holdout.keras').export('/tmp/tcn_v5')"
+python3 -m tf2onnx.convert --saved-model /tmp/tcn_v5 --opset 17 --output Code/Deploy/model/holdout_float32.onnx
+
+# Bản TFLite (ENGINE=tflite): hai file do quantize_model.ipynb tạo
+cp $V5/int8/holdout_float32.tflite $V5/int8/holdout_int8.tflite Code/Deploy/model/
+```
+
+- Mô hình nằm bên trong chương trình, nên phải build và đẩy lại bằng `scripts/push.sh`. Muốn thử trước khi build thì chép file `.onnx` lên router rồi chạy `/tmp/iot_guard --model FILE`.
+- Đừng dùng `export(..., format="onnx")` của Keras: file tạo ra có thêm đầu vào thừa nên chương trình không nhận.
+- `model/quant_info.json` chỉ để người đọc, chương trình không dùng. Nhớ sửa cho khớp với mô hình mới.
+- Mô hình sai kích thước thì chương trình dừng ngay với mã 1.
+
 ## 7. Đọc log
 
 | Nhãn | Ý nghĩa | Ghi ra |
@@ -196,6 +225,18 @@ Hoặc khi đã đăng nhập SSH vào router:
 - Ba dòng trạng thái `[GOM DỮ LIỆU]`, `[BÌNH THƯỜNG]`, `[ĐANG TẤN CÔNG]` in mỗi 10 giây. Nếu model lỗi suốt 10 giây đó thì chỉ có dòng `[CHÚ Ý]`, vì không biết mạng có bình thường không.
 - Giờ trong log theo múi giờ của router. Đó là giờ của giây dữ liệu, sớm hơn lúc dòng hiện ra khoảng 1 giây.
 - `độ tin cậy` là xác suất mô hình gán cho kiểu tấn công đó.
+
+Tên kiểu tấn công trong log:
+
+| Lớp của mô hình | Tên in ra | Mô hình |
+| --- | --- | --- |
+| `syn`, `icmp`, `udp` | `flood SYN`, `flood ICMP`, `flood UDP`, kèm số gói mỗi giây | v4, v5 |
+| `scan` | `quét mạng LAN` | v4 |
+| `ping_sweep` | `quét ping LAN` | v5 |
+| `scan_syn` | `quét cổng LAN (SYN)` | v5 |
+| `scan_connect` | `quét cổng LAN (connect)` | v5 |
+| `scan_udp` | `quét cổng LAN (UDP)` | v5 |
+| `brute` | `dò mật khẩu` | v5 |
 
 Chỉ lưu các sự kiện tấn công (gõ trên router): `/tmp/iot_guard 2>/dev/null >/tmp/tan_cong.log`
 
@@ -237,10 +278,13 @@ Router dùng dải địa chỉ khác thì phải đặt cả `--lan` và `--rou
 
 ## 9. Giới hạn đã biết
 
+Mọi số đo dưới đây có từ trước khi có mô hình v5. Chưa có số đo nào cho v5.
+
 - **Có báo nhầm.** Mô hình v4 (28/12/2026) báo nhầm quét mạng 10 lần trong hai phiên mở app xem camera thu ngày 28/12/2026; mô hình v3 trước đó nhầm 40 lần. Nguyên nhân nằm ở mô hình.
 - **Có thể bỏ sót bài quét chỉ khoảng 7 cổng**, vì nó giống lúc mở app xem camera. Trên dữ liệu thử bên ngoài, v4 phát hiện 376/425 bài quét, v3 415/425.
 - **Khả năng phát hiện mới được đo trên dữ liệu đã thu.** Chương trình tìm ra 27/27 thiết bị tấn công trong 12 phiên flood ngày 21/12/2026. Chưa rõ các phiên này có nằm trong dữ liệu train không, và chưa có phép đo tương tự khi chạy trực tiếp trên router.
 - **Không báo ngay lập tức.** Cần ít nhất 3 giây tấn công liên tiếp. Trên dữ liệu đã thu, SYN flood từ nhiều thiết bị cùng lúc mất 8–33 giây mới được báo.
+- **Dò mật khẩu chỉ được nhận ra trong LAN và ở các cổng 21, 22, 23, 2222, 2323, 3389, 5900** (cần mô hình v5). Không tính SSH vào router. Chương trình đếm số kết nối, không đọc nội dung, nên thử nhiều mật khẩu trong cùng một kết nối vẫn chỉ tính là một. Số đếm nhớ 10 phút, nên cảnh báo có thể còn kéo dài sau khi việc dò đã dừng.
 - **Gần như không thấy quét mạng giữa hai thiết bị Wi-Fi.** Với cấu hình Wi-Fi hiện tại của router, gói giữa hai máy Wi-Fi không đi qua `br-lan` và cũng không vào conntrack. Chỉ còn thấy các gói hỏi ARP.
 - **Không báo flood vào máy trong LAN**, flood dưới 10 gói/giây, và flood UDP mà phía nhận trả lời từ 10% số gói trở lên.
 - **Chỉ xét IPv4.**

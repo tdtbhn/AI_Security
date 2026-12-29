@@ -39,9 +39,16 @@ std::string duration_text(int64_t s) {
 
 namespace {
 
-const char* const kAttackNames[kNumClasses] = {"bình thường", "flood SYN", "flood ICMP", "flood UDP", "quét mạng LAN"};
+// Cùng thứ tự với kClassNames
+const char* const kAttackNames[kNumClasses] = {
+    "bình thường", "flood SYN", "flood ICMP", "flood UDP", "quét ping LAN",
+    "quét cổng LAN (SYN)", "quét cổng LAN (connect)", "quét cổng LAN (UDP)", "dò mật khẩu"};
 
 }  // namespace
+
+const char* AlarmPrinter::attack_name(int cls) const {
+    return cls == kFirstScan && num_classes_ == kNumClassesV4 ? "quét mạng LAN" : kAttackNames[cls];
+}
 
 void AlarmPrinter::print(const SecondResult& r) {
     const int64_t now = r.sec + (clock_ ? std::llround(clock_->shift()) : 0);
@@ -59,8 +66,8 @@ void AlarmPrinter::print(const SecondResult& r) {
         a.cls = p.cls;
         ++alarms_;
         std::printf("%s%s %s", log_prefix(now, "TẤN CÔNG").c_str(), device_name(a.mac, a.ip).c_str(),
-                    kAttackNames[p.cls]);
-        if (p.pps > 0) std::printf(", %.0f gói/giây", p.pps);  // quét mạng không có tốc độ
+                    attack_name(p.cls));
+        if (p.pps > 0) std::printf(", %.0f gói/giây", p.pps);  // quét mạng, dò mật khẩu không có tốc độ
         std::printf(", độ tin cậy %.0f%%\n", 100 * p.prob[p.cls]);
         printed = true;
     }
@@ -71,7 +78,7 @@ void AlarmPrinter::print(const SecondResult& r) {
             continue;
         }
         std::printf("%s%s %s, kéo dài %s\n", log_prefix(now, "HẾT TẤN CÔNG").c_str(),
-                    device_name(a.mac, a.ip).c_str(), kAttackNames[a.cls], duration_text(r.sec - a.start).c_str());
+                    device_name(a.mac, a.ip).c_str(), attack_name(a.cls), duration_text(r.sec - a.start).c_str());
         printed = true;
         it = active_.erase(it);
     }
@@ -88,7 +95,7 @@ std::string AlarmPrinter::active() {
     std::string text;
     for (const auto& kv : active_) {
         const Attack& a = kv.second;
-        text += (text.empty() ? "" : "; ") + device_name(a.mac, a.ip) + " " + kAttackNames[a.cls];
+        text += (text.empty() ? "" : "; ") + device_name(a.mac, a.ip) + " " + attack_name(a.cls);
     }
     return text;
 }

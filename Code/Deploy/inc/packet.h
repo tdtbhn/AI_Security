@@ -73,6 +73,7 @@ struct PacketInfo {
     int32_t sport = -1;       ///< tcp.srcport hoặc udp.srcport, -1 nếu không có
     int32_t dport = -1;
     uint16_t tcp_flags = 0;   ///< tcp.flags, 0 nếu không phải TCP
+    uint8_t tcp_header_len = 0; ///< tcp.hdr_len (byte, tính cả tùy chọn), 0 nếu không phải TCP
     int16_t icmp_type = -1;   ///< icmp.type, -1 nếu không phải ICMP
     uint32_t length = 0;      ///< frame.len (độ dài thật trên dây, không phải độ dài đã chụp)
     bool arp_request = false; ///< gói hỏi ARP: chỉ có ts, eth_*, length và ip_dst (IP được hỏi)
@@ -97,7 +98,7 @@ struct PcapFrame {
  * notebook cũng bỏ các gói này. Thẻ VLAN được bỏ qua.
  *
  * Gói IPv4 bị cắt sau 20 byte đầu của header IP, hoặc là mảnh sau của gói phân mảnh, vẫn được nhận nhưng có thể
- * thiếu cổng và cờ TCP.
+ * thiếu cổng, cờ và độ dài header TCP.
  * Với gói lỗi ICMP (unreachable, time exceeded...), sport và dport lấy từ gói gốc nằm bên trong, giống tshark.
  *
  * @param[in] data Byte đầu của frame, tính từ header Ethernet.

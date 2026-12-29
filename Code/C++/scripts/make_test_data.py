@@ -1,7 +1,7 @@
 """Tạo thư mục Data/ (dữ liệu thử cho bản C++) từ dataset gốc.
 
-Data/sessions/<phiên>/   pcap + conntrack + manifest của 5 phiên không dùng để train mô hình v3:
-                         SYN, ICMP, UDP, quét cổng, bình thường
+Data/sessions/<phiên>/   pcap + conntrack + manifest của 5 phiên không dùng để train mô hình v3, v4
+                         (v5 có học phiên quét cổng): SYN, ICMP, UDP, quét cổng, bình thường
 
 Chạy:  python scripts/make_test_data.py
 """

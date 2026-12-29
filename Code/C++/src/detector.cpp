@@ -7,7 +7,15 @@
 namespace iotguard
 {
 
-    const char *const kClassNames[kNumClasses] = {"normal", "syn", "icmp", "udp", "scan"};
+    const char *class_name(int cls, int num_classes)
+    {
+        static const char *const kNames[kNumClasses] = {"normal", "syn", "icmp", "udp", "ping_sweep",
+                                                        "scan_syn", "scan_connect", "scan_udp", "brute"};
+        return cls == kFirstScan && num_classes == kNumClassesV4 ? "scan" : kNames[cls];
+    }
+
+    // Nhóm của một lớp trong luật cảnh báo: bốn kiểu quét là một, các lớp khác đứng riêng.
+    static int group_of(int cls) { return cls >= kFirstScan && cls <= kLastScan ? kFirstScan : cls; }
 
     Detector::Detector(Model &model, DetectorConfig cfg)
         : model_(model), cfg_(cfg), L_(std::max(model.T(), model.T_ct())) {}
@@ -38,15 +46,15 @@ namespace iotguard
             if (r.sec != h.last_sec + 1)
             { // có khoảng trống: bắt đầu lại, giống "không vắt cửa sổ qua khoảng trống"
                 h.filled = 0;
-                h.run = h.cls = h.cls_run = h.alarm_cls = 0;
+                h.run = h.cls = h.cls_run = h.group_run = h.alarm_cls = 0;
             }
             h.last_sec = r.sec;
             // Dịch bộ đệm lên một giây rồi ghi giây mới vào dòng cuối
             std::memmove(h.pcap.data(), h.pcap.data() + F, sizeof(float) * F * (L_ - 1));
             std::memmove(h.ct.data(), h.ct.data() + Fc, sizeof(float) * Fc * (L_ - 1));
             compute_features(r.c, h.pcap.data() + size_t(L_ - 1) * F, h.ct.data() + size_t(L_ - 1) * Fc);
-            // Cùng thứ tự với kClassNames; UDP lấy từ conntrack vì router có thể offload luồng khỏi pcap
-            h.flood[size_t(r.sec % kRateSeconds)] = {0, r.c.syn_out, r.c.icmp_echo_out, r.c.ct_udp_oneway_pkts, 0};
+            // Cùng thứ tự với các lớp (sau udp đều là 0); UDP lấy từ conntrack vì router có thể offload luồng khỏi pcap
+            h.flood[size_t(r.sec % kRateSeconds)] = {0, r.c.syn_out, r.c.icmp_echo_out, r.c.ct_udp_oneway_pkts};
             h.filled = std::min(h.filled + 1, L_);
             if (h.filled < L_)
                 continue;
@@ -87,17 +95,19 @@ namespace iotguard
             p.cls = int(std::max_element(p.prob.begin(), p.prob.end()) - p.prob.begin());
             h.run = p.cls != 0 ? h.run + 1 : 0;
             h.cls_run = p.cls == h.cls ? h.cls_run + 1 : 1;
+            h.group_run = group_of(p.cls) == group_of(h.cls) ? h.group_run + 1 : 1;
             h.cls = p.cls;
             for (const auto &s : h.flood)
                 p.pps += double(s[p.cls]) / kRateSeconds;
 
             const int was = h.alarm_cls;
-            const bool steady = h.cls_run >= cfg_.alarm_k;
             bool fire = p.cls != 0 && p.cls != was && h.run >= cfg_.alarm_k;
-            if (p.cls == kScan)
-                fire = fire && steady;
-            else
-                fire = fire && p.pps >= cfg_.min_pps && (was == 0 || steady); // đổi loại: cần đủ k giây cùng lớp
+            if (was != 0)
+                fire = fire && h.cls_run >= cfg_.alarm_k; // đổi loại: cần đủ k giây cùng lớp
+            else if (p.cls >= kFirstScan)
+                fire = fire && h.group_run >= cfg_.alarm_k;
+            if (p.cls < kFirstScan)
+                fire = fire && p.pps >= cfg_.min_pps;
             if (p.cls == 0)
                 h.alarm_cls = 0;
             else if (fire)

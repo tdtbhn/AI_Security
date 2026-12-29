@@ -6,9 +6,12 @@
 // alarm_table() trong evaluate_model.ipynb (mặc định k = 3), VÀ thỏa điều kiện của lớp đang dự đoán
 // (notebook không có điều kiện này):
 //   syn, icmp, udp: tốc độ flood từ min_pps trở lên;
-//   scan:           cả k giây đều là scan. Quét mạng chỉ 0,2–4 gói/giây nên không xét tốc độ.
+//   quét, brute:    cả k giây đều cùng nhóm (4 kiểu quét là một nhóm, brute là một nhóm), để mô hình phân vân
+//                   giữa hai kiểu quét không làm mất cảnh báo. Không xét tốc độ: quét mạng chỉ 0,2–4 gói/giây,
+//                   dò mật khẩu có khi chỉ một kết nối mỗi phút.
 // Đã bật thì giữ tới khi mô hình trả về normal, dù tốc độ tụt xuống dưới min_pps. Nếu trong lúc đó thiết bị
-// chuyển sang loại tấn công khác (ví dụ quét xong rồi flood) đủ k giây và thỏa điều kiện trên, báo lại loại mới.
+// chuyển sang loại tấn công khác (ví dụ quét xong rồi flood) đủ k giây liên tiếp đúng một lớp và thỏa điều kiện
+// về tốc độ, báo lại loại mới.
 #pragma once
 
 #include <array>
@@ -21,10 +24,16 @@
 
 namespace iotguard {
 
-constexpr int kNumClasses = 5;
-constexpr int kNumClassesV2 = 4;  // mô hình cũ, không có scan
-constexpr int kScan = 4;
-extern const char* const kClassNames[kNumClasses];  // normal, syn, icmp, udp, scan
+// normal, syn, icmp, udp, ping_sweep, scan_syn, scan_connect, scan_udp, brute
+constexpr int kNumClasses = 9;
+constexpr int kFirstScan = 4, kLastScan = 7;
+constexpr int kBrute = 8;
+// Mô hình cũ có ít lớp hơn, cùng chỉ số với các lớp đầu
+constexpr int kNumClassesV4 = 5;  // v3, v4: lớp 4 là "scan", chung cho mọi kiểu quét; không có brute
+constexpr int kNumClassesV2 = 4;  // không có lớp quét
+
+// Tên lớp để in ra. num_classes: số lớp của mô hình đang chạy (mô hình 5 lớp in "scan").
+const char* class_name(int cls, int num_classes);
 
 struct DetectorConfig {
     int alarm_k = 3;
@@ -37,7 +46,7 @@ struct Prediction {
     std::array<float, kNumClasses> prob{};
     int cls = 0;              // argmax
     int run = 0;              // số giây tấn công liên tiếp tính tới giây này
-    double pps = 0.0;         // tốc độ của đúng loại gói cls, trung bình kRateSeconds giây cuối (scan: 0)
+    double pps = 0.0;         // tốc độ của đúng loại gói cls, trung bình kRateSeconds giây cuối (quét, brute: 0)
     bool alarm = false;       // đang trong một đợt cảnh báo
     bool alarm_start = false; // cảnh báo loại cls bắt đầu ở giây này (bật mới, hoặc đổi loại)
     bool alarm_end = false;   // đợt cảnh báo vừa kết thúc ở giây này
@@ -69,6 +78,7 @@ private:
         int run = 0;        // số giây tấn công liên tiếp
         int cls = 0;        // lớp dự đoán ở giây trước
         int cls_run = 0;    // số giây liên tiếp cùng lớp cls
+        int group_run = 0;  // số giây liên tiếp cùng nhóm với cls
         int alarm_cls = 0;  // loại đang cảnh báo; 0 = không có cảnh báo
     };
 

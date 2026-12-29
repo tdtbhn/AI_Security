@@ -1,11 +1,12 @@
-// iot_guard: phát hiện thiết bị IoT trong LAN đang flood ra ngoài (SYN / ICMP / UDP) hoặc quét mạng LAN.
+// iot_guard: phát hiện thiết bị IoT trong LAN đang flood ra ngoài (SYN / ICMP / UDP), quét mạng LAN
+// hoặc dò mật khẩu của máy khác trong LAN.
 //
 // Chạy trên router, lấy đầu vào trực tiếp: bắt gói trên br-lan và đọc bảng conntrack của kernel.
 //   iot_guard             (không cần tham số: br-lan, model float32 có sẵn; iot_guard --help để xem tùy chọn)
 // Hoặc đọc file lấy từ router: pcap (tcpdump) và log conntrack (định dạng ở CtLogParser, conntrack.h).
 //   iot_guard --pcap capture/ --ct-log ct/ --follow --not-device <MAC router> --drop-mac <MAC máy điều khiển>
 //
-// Mỗi giây: đếm gói theo thiết bị -> 27 đặc trưng -> cửa sổ 10 s / 30 s -> mô hình -> luật k giây và min_pps.
+// Mỗi giây: đếm gói theo thiết bị -> 32 đặc trưng -> cửa sổ 10 s / 30 s -> mô hình -> luật k giây và min_pps.
 // Việc xử lý chạy trên 5 luồng pthread (pipeline.h); luồng chính chỉ chờ Ctrl+C và in thống kê.
 //
 // stdout: sự kiện tấn công. stderr: các dòng trạng thái (log.h).
@@ -43,7 +44,7 @@ int main(int argc, char** argv) {
 
     StopSignal stop;
     LiveClock clock;
-    AlarmPrinter alarms(o.pl.live() ? &clock : nullptr);
+    AlarmPrinter alarms(o.pl.live() ? &clock : nullptr, model->num_classes());
     Pipeline pl(o.pl, clock, *model, [&alarms](const SecondResult& r) { alarms.print(r); });
     if (!pl.start(&err)) {
         std::fprintf(stderr, "%s\n", err.c_str());

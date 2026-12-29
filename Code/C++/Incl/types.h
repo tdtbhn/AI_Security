@@ -29,6 +29,7 @@ struct PacketInfo {
     int32_t sport = -1;       // tcp.srcport hoặc udp.srcport, -1 nếu không có
     int32_t dport = -1;
     uint16_t tcp_flags = 0;   // tcp.flags, 0 nếu không phải TCP
+    uint8_t tcp_header_len = 0;  // tcp.hdr_len (byte, gồm cả option), 0 nếu không phải TCP
     int16_t icmp_type = -1;   // icmp.type, -1 nếu không phải ICMP
     uint32_t length = 0;      // frame.len (độ dài thật trên dây, không phải độ dài đã chụp)
     bool arp_request = false; // gói hỏi ARP: chỉ có ts, eth_*, length và ip_dst (IP được hỏi)

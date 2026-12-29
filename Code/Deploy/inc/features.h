@@ -1,6 +1,6 @@
 /**
  * @file features.h
- * @brief Từ dòng gói tin tới 27 đặc trưng của mô hình: đếm theo (thiết bị, giây), rồi đổi bộ đếm thành đặc trưng.
+ * @brief Từ dòng gói tin tới 32 đặc trưng của mô hình: đếm theo (thiết bị, giây), rồi đổi bộ đếm thành đặc trưng.
  *
  * Cùng cách tính với Code/NoteBook/data_processing.ipynb (pcap_features, ct_features).
  */
@@ -17,15 +17,16 @@
 
 namespace iotguard {
 
-// ------ Bộ đếm và 27 đặc trưng ------------------------------------------------------------------------------
+// ------ Bộ đếm và 32 đặc trưng ------------------------------------------------------------------------------
 
-constexpr int kNumPcapFeatures = 20;  ///< nhánh A: 16 đặc trưng ra ngoài + 4 đặc trưng LAN
+constexpr int kNumPcapFeatures = 25;  ///< nhánh A: 16 đặc trưng ra ngoài + 7 đặc trưng LAN + 2 đăng nhập
 constexpr int kNumCtFeatures = 7;     ///< nhánh B
 // Mô hình cũ nhận ít đặc trưng hơn, luôn là các cột đầu
+constexpr int kNumPcapFeaturesV4 = 20;  ///< mô hình v3, v4: 4 đặc trưng LAN, không có đặc trưng đăng nhập
 constexpr int kNumPcapFeaturesV2 = 16;  ///< mô hình cũ: không có đặc trưng LAN
 constexpr int kNumCtFeaturesV1 = 4;     ///< mô hình cũ: chỉ UDP chưa có trả lời
 
-/** @brief Các bộ đếm thô của một thiết bị trong một giây. Trừ nhóm `lan_*`, chỉ tính traffic phạm vi "ext". */
+/** @brief Bộ đếm thô của một thiết bị trong một giây. Trừ nhóm `lan_*`, `login_*`, chỉ tính traffic phạm vi "ext". */
 struct SecondCounters {
     uint32_t pkts_out = 0;
     uint64_t bytes_out = 0;
@@ -53,10 +54,17 @@ struct SecondCounters {
     uint32_t lan_targets_60 = 0;  ///< (IP, giao thức, cổng) mà thiết bị gửi SYN hoặc UDP tới
     uint32_t lan_refused_60 = 0;  ///< đích trong số đó đã từ chối: TCP RST hoặc ICMP unreachable
     uint32_t lan_arp_60 = 0;      ///< IP mà thiết bị hỏi bằng ARP
+    // Để phân biệt các kiểu quét
+    uint32_t lan_udp_60 = 0;          ///< phần UDP của lan_targets_60
+    uint32_t lan_udp_refused_60 = 0;  ///< phần UDP của lan_refused_60
+    uint32_t lan_raw_syn_60 = 0;      ///< (IP, cổng) nhận SYN thô: công cụ quét tự dựng gói (nmap -sS)
+    // Dò mật khẩu: số kết nối khác nhau tới cổng đăng nhập của máy trong LAN, trong 600 giây gần nhất
+    uint32_t login_same_600 = 0;  ///< tới đích (IP, cổng) được gõ nhiều nhất
+    uint32_t login_all_600 = 0;   ///< tới mọi đích
 };
 
 /**
- * @brief Tính 27 đặc trưng của một giây: pcap_features() + ct_features() của notebook.
+ * @brief Tính 32 đặc trưng của một giây: pcap_features() + ct_features() của notebook.
  *
  * Kết quả là đặc trưng thô (log1p của số đếm và các tỷ lệ), chưa chuẩn hóa: lớp chuẩn hóa nằm trong mô hình.
  *
@@ -177,17 +185,41 @@ private:
         double last_seen = 0.0;   ///< để xóa trạng thái cũ
         bool replied = false;     ///< UDP: đã có gói chiều ngược lại (giống trạng thái conntrack)
     };
-    static constexpr int64_t kLanMemory = 60;  ///< MEMORY trong data_processing.ipynb
+    static constexpr int64_t kLanMemory = 60;     ///< MEMORY trong data_processing.ipynb
+    static constexpr int64_t kLoginMemory = 600;  ///< LOGIN_MEMORY
+    static constexpr uint8_t kRawSynHeader = 32;  ///< RAW_SYN_HDR: hệ điều hành gửi SYN với header TCP từ 32 byte
+    /**
+     * @brief Số kết nối đăng nhập nhớ tối đa cho mỗi thiết bị, để một máy không chiếm hết RAM của router.
+     *
+     * 4096 mục chiếm khoảng 170 KB. Dữ liệu đã thu tới 28/12/2026 nhiều nhất 46 mục (quét cổng chậm cứ 14 giây lại
+     * thử cổng 22), dò mật khẩu 10 mục; quét mọi cổng đăng nhập của cả mạng /24, mỗi cổng hai lần, cũng chỉ 3556 mục.
+     * Khi đầy, kết nối mới bị bỏ qua: login_* dừng tăng ở 4096, vẫn là mức của máy đang dò mật khẩu.
+     */
+    static constexpr size_t kMaxLogins = 4096;
 
     /**
      * @brief Gói một đích trong LAN (IP, giao thức, cổng) thành khóa 64 bit.
      * @param[in] ip IP đích (host order).
      * @param[in] proto Số giao thức IP.
      * @param[in] port Cổng; -1 nếu không có (được lưu thành 0).
-     * @return Khóa dùng cho lan_probed, lan_refused, refused_now.
+     * @return Khóa dùng cho lan_probed, lan_refused, lan_raw_syn, refused_now.
      */
     static uint64_t lan_key(uint32_t ip, uint8_t proto, int32_t port) {
         return (uint64_t(ip) << 32) | (uint64_t(proto) << 24) | uint32_t(port + 1);
+    }
+    /**
+     * @brief Khóa này là đích UDP hay không.
+     * @param[in] key Khóa do lan_key() tạo ra.
+     * @return true nếu là UDP.
+     */
+    static bool is_udp_key(uint64_t key) { return uint8_t(key >> 24) == 17; }
+    /**
+     * @brief Gói một kết nối đăng nhập (IP đích, cổng đích, cổng nguồn) thành khóa 64 bit.
+     * @param[in] p Gói SYN mở kết nối.
+     * @return Khóa dùng cho logins; bỏ 16 bit cuối thì còn khóa của đích (IP, cổng).
+     */
+    static uint64_t login_key(const PacketInfo& p) {
+        return (uint64_t(p.ip_dst) << 32) | (uint64_t(uint16_t(p.dport)) << 16) | uint16_t(p.sport);
     }
     /** @brief Mọi thứ đang nhớ về một thiết bị. */
     struct Device {
@@ -204,9 +236,11 @@ private:
         struct UdpSecond { uint32_t out = 0, in = 0; };
         std::unordered_map<FlowKey, UdpSecond, FlowKeyHash> udp_sec;  ///< gói ra/vào trong giây
         std::unordered_map<FlowKey, FlowWindow, FlowKeyHash> udp_win;
-        // Đích trong LAN -> giây gần nhất gõ vào / bị từ chối / hỏi ARP. Mục cũ hơn kLanMemory giây bị xóa.
-        std::unordered_map<uint64_t, int64_t> lan_probed, lan_refused;
+        // Đích trong LAN -> giây gần nhất gõ vào / bị từ chối / nhận SYN thô / hỏi ARP. Mục cũ hơn kLanMemory giây
+        // bị xóa.
+        std::unordered_map<uint64_t, int64_t> lan_probed, lan_refused, lan_raw_syn;
         std::unordered_map<uint32_t, int64_t> lan_arp;
+        std::unordered_map<uint64_t, int64_t> logins;  ///< như trên cho login_key(), nhớ kLoginMemory giây
         std::unordered_set<uint64_t> refused_now;  ///< đích từ chối trong giây đang mở, chưa xét đã gõ hay chưa
     };
 
@@ -244,12 +278,15 @@ private:
     /** @brief Đếm một gói từ ngoài LAN gửi tới thiết bị. @param[in,out] d Thiết bị nhận. @param[in] p Gói đi vào. */
     void count_in(Device& d, const PacketInfo& p);
 
+    /** @brief Nhớ một gói SYN hoặc UDP gửi tới máy trong LAN. @param[in,out] d Thiết bị gửi. @param[in] p Gói đó. */
+    void probe_lan(Device& d, const PacketInfo& p);
+
     /**
-     * @brief lan_counters() cho một giây: bỏ các đích cũ hơn kLanMemory giây rồi đếm số đích còn nhớ.
+     * @brief lan_counters() cho một giây: bỏ các mục đã quá thời gian nhớ rồi đếm số mục còn lại.
      *
      * Chỉ tính là từ chối khi thiết bị đã gõ vào đúng đích đó, để máy BỊ quét không trông như đang đi quét.
      *
-     * @param[in,out] d Thiết bị; kết quả ghi vào d.cur (nhóm `lan_*`).
+     * @param[in,out] d Thiết bị; kết quả ghi vào d.cur (nhóm `lan_*`, `login_*`).
      * @param[in] sec Giây đang đóng.
      */
     static void update_lan(Device& d, int64_t sec);

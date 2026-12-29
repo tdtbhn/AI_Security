@@ -5,7 +5,7 @@
 
 namespace iotguard {
 
-// ------ Bộ đếm và 27 đặc trưng ------------------------------------------------------------------------------
+// ------ Bộ đếm và 32 đặc trưng ------------------------------------------------------------------------------
 
 void compute_features(const SecondCounters& c, float pcap[kNumPcapFeatures], float ct[kNumCtFeatures]) {
     // Mẫu số max(·, 1) chứ không phải +1, giống pcap_features() của notebook.
@@ -32,6 +32,11 @@ void compute_features(const SecondCounters& c, float pcap[kNumPcapFeatures], flo
     pcap[17] = float(std::log1p(double(c.lan_refused_60)));
     pcap[18] = float(std::min(c.lan_refused_60 / std::max<double>(c.lan_targets_60, 5.0), 1.0));
     pcap[19] = float(std::log1p(double(c.lan_arp_60)));
+    pcap[20] = float(std::log1p(double(c.lan_udp_60)));
+    pcap[21] = float(std::log1p(double(c.lan_udp_refused_60)));
+    pcap[22] = float(std::log1p(double(c.lan_raw_syn_60)));
+    pcap[23] = float(std::log1p(double(c.login_same_600)));
+    pcap[24] = float(std::log1p(double(c.login_all_600)));
 
     ct[0] = float(std::log1p(double(c.ct_udp_unrep_pkts)));
     ct[1] = float(std::log1p(double(c.ct_udp_unrep_flows)));
@@ -104,7 +109,7 @@ void FeatureExtractor::on_packet(const PacketInfo& p, const EmitFn& emit) {
         }
         if (!is_local(p.ip_dst)) count_out(d, p);
         else if (is_lan_host(p.ip_dst) && (p.proto == 17 || (p.proto == 6 && (p.tcp_flags & 0x12) == 0x02)))
-            d.lan_probed[lan_key(p.ip_dst, p.proto, p.dport)] = cur_sec_;
+            probe_lan(d, p);
     }
     // Chiều về: MAC đích là thiết bị (unicast, không phải router/hạ tầng)
     const bool unicast = (p.eth_dst[0] & 0x01) == 0;
@@ -171,21 +176,51 @@ void FeatureExtractor::count_in(Device& d, const PacketInfo& p) {
     }
 }
 
-// lan_counters() cho một giây: cập nhật bảng "đích -> giây gần nhất" rồi đếm số đích còn trong bộ nhớ.
+// LOGIN_PORTS trong notebook: FTP, SSH, telnet, RDP, VNC và hai cổng phụ hay gặp của SSH, telnet
+static bool is_login_port(int32_t port) {
+    for (int32_t p : {21, 22, 23, 2222, 2323, 3389, 5900})
+        if (port == p) return true;
+    return false;
+}
+
+void FeatureExtractor::probe_lan(Device& d, const PacketInfo& p) {
+    const uint64_t key = lan_key(p.ip_dst, p.proto, p.dport);
+    d.lan_probed[key] = cur_sec_;
+    if (p.proto != 6) return;
+    if (p.tcp_header_len < kRawSynHeader) d.lan_raw_syn[key] = cur_sec_;
+    if (!is_login_port(p.dport)) return;
+    // Mỗi cổng nguồn là một kết nối; SYN gửi lại dùng cổng cũ nên không tính thêm
+    const uint64_t login = login_key(p);
+    if (d.logins.size() < kMaxLogins || d.logins.count(login)) d.logins[login] = cur_sec_;
+}
+
+// lan_counters() cho một giây: cập nhật các bảng "đích -> giây gần nhất" rồi đếm số mục còn trong bộ nhớ.
 void FeatureExtractor::update_lan(Device& d, int64_t sec) {
-    auto age = [sec](auto& table) {
+    auto age = [sec](auto& table, int64_t memory = kLanMemory) {
         for (auto it = table.begin(); it != table.end();)
-            it = sec - it->second >= kLanMemory ? table.erase(it) : std::next(it);
+            it = sec - it->second >= memory ? table.erase(it) : std::next(it);
         return static_cast<uint32_t>(table.size());
     };
+    auto count_udp = [](const auto& table) {
+        return static_cast<uint32_t>(
+            std::count_if(table.begin(), table.end(), [](const auto& kv) { return is_udp_key(kv.first); }));
+    };
     d.cur.lan_targets_60 = age(d.lan_probed);
+    d.cur.lan_udp_60 = count_udp(d.lan_probed);
+    d.cur.lan_raw_syn_60 = age(d.lan_raw_syn);
     // Chỉ tính là từ chối khi thiết bị vừa gõ vào đúng đích đó. Nếu không, máy BỊ quét cũng nhận nhiều RST
     // từ máy quét và trông như đang đi quét.
     for (uint64_t key : d.refused_now)
         if (d.lan_probed.count(key)) d.lan_refused[key] = sec;
     d.refused_now.clear();
     d.cur.lan_refused_60 = age(d.lan_refused);
+    d.cur.lan_udp_refused_60 = count_udp(d.lan_refused);
     d.cur.lan_arp_60 = age(d.lan_arp);
+    d.cur.login_all_600 = age(d.logins, kLoginMemory);
+    d.cur.login_same_600 = 0;
+    std::unordered_map<uint64_t, uint32_t> per_target;  // (IP, cổng) đích -> số kết nối
+    for (const auto& kv : d.logins)
+        d.cur.login_same_600 = std::max(d.cur.login_same_600, ++per_target[kv.first >> 16]);
 }
 
 void FeatureExtractor::close_second(int64_t sec, const EmitFn& emit) {

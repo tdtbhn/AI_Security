@@ -9,10 +9,13 @@
  * alarm_table() trong evaluate_model.ipynb (mặc định k = 3), VÀ thỏa điều kiện của lớp đang dự đoán
  * (notebook không có điều kiện này):
  * - syn, icmp, udp: tốc độ flood từ min_pps trở lên;
- * - scan: cả k giây đều là scan. Quét mạng chỉ 0,2–4 gói/giây nên không xét tốc độ.
+ * - bốn lớp quét: cả k giây đều là quét, không cần cùng một kiểu, để mô hình phân vân giữa hai kiểu quét không làm
+ *   mất cảnh báo. Quét mạng chỉ 0,2–4 gói/giây nên không xét tốc độ;
+ * - brute (dò mật khẩu): cả k giây đều là brute, không xét tốc độ.
  *
  * Đã bật thì giữ tới khi mô hình trả về normal, dù tốc độ tụt xuống dưới min_pps. Nếu trong lúc đó thiết bị
- * chuyển sang loại tấn công khác (ví dụ quét xong rồi flood) đủ k giây và thỏa điều kiện trên, báo lại loại mới.
+ * chuyển sang loại tấn công khác (ví dụ quét xong rồi flood, hoặc đổi kiểu quét), và k giây liên tiếp đều đúng lớp
+ * mới đó, thì báo lại loại mới. Riêng flood vẫn phải đạt min_pps.
  */
 #pragma once
 
@@ -26,10 +29,14 @@
 
 namespace iotguard {
 
-constexpr int kNumClasses = 5;
+constexpr int kNumClasses = 9;
+constexpr int kNumClassesV4 = 5;  ///< mô hình v3, v4: mọi kiểu quét chung lớp 4 (scan), không có brute
 constexpr int kNumClassesV2 = 4;  ///< mô hình cũ, không có scan
-constexpr int kScan = 4;
-extern const char* const kClassNames[kNumClasses];  ///< normal, syn, icmp, udp, scan
+constexpr int kFirstScan = 4;     ///< bốn lớp quét: kFirstScan..kLastScan
+constexpr int kLastScan = 7;
+constexpr int kBrute = 8;
+/// normal, syn, icmp, udp, ping_sweep, scan_syn, scan_connect, scan_udp, brute. Ở mô hình v3, v4, lớp 4 là scan
+extern const char* const kClassNames[kNumClasses];
 
 /** @brief Luật cảnh báo. */
 struct DetectorConfig {
@@ -45,7 +52,7 @@ struct Prediction {
     std::array<float, kNumClasses> prob{};
     int cls = 0;              ///< argmax
     int run = 0;              ///< số giây tấn công liên tiếp tính tới giây này
-    double pps = 0.0;         ///< tốc độ của đúng loại gói cls, trung bình kRateSeconds giây cuối (scan: 0)
+    double pps = 0.0;         ///< tốc độ của đúng loại gói cls, trung bình kRateSeconds giây cuối (quét, brute: 0)
     bool alarm = false;       ///< đang trong một đợt cảnh báo
     bool alarm_start = false; ///< cảnh báo loại cls bắt đầu ở giây này (bật mới, hoặc đổi loại)
     bool alarm_end = false;   ///< đợt cảnh báo vừa kết thúc ở giây này
@@ -62,7 +69,7 @@ public:
     Detector(Model& model, DetectorConfig cfg);
 
     /**
-     * @brief Mô hình có đúng số đặc trưng và số lớp mà chương trình dùng không (v3, v4, hoặc mô hình cũ v1/v2).
+     * @brief Mô hình có đúng số đặc trưng và số lớp mà chương trình dùng không (v5, v4, v3, hoặc v2, v1).
      * @param[in] model Mô hình đã nạp.
      * @return false nếu không dùng được với chương trình này.
      */
@@ -104,6 +111,7 @@ private:
         int run = 0;        ///< số giây tấn công liên tiếp
         int cls = 0;        ///< lớp dự đoán ở giây trước
         int cls_run = 0;    ///< số giây liên tiếp cùng lớp cls
+        int group_run = 0;  ///< số giây liên tiếp cùng nhóm với cls: bình thường, flood, quét, brute
         int alarm_cls = 0;  ///< loại đang cảnh báo; 0 = không có cảnh báo
     };
 

@@ -60,8 +60,10 @@ bool parse_ethernet_frame(const uint8_t* data, uint32_t caplen, uint32_t wirelen
 
     switch (out.proto) {
         case 6:  // TCP
-            if (read_ports(l4, end, out.sport, out.dport) && end - l4 >= 14)
+            if (read_ports(l4, end, out.sport, out.dport) && end - l4 >= 14) {
+                out.tcp_header_len = static_cast<uint8_t>((l4[12] >> 4) * 4);
                 out.tcp_flags = static_cast<uint16_t>(((l4[12] & 0x01) << 8) | l4[13]);
+            }
             break;
         case 17:  // UDP
             read_ports(l4, end, out.sport, out.dport);

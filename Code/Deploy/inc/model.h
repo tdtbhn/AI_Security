@@ -42,13 +42,13 @@ namespace iotguard
 
         /** @brief Số giây trong cửa sổ của nhánh pcap. @return 10. */
         int T() const { return T_; }
-        /** @brief Số đặc trưng của nhánh pcap. @return 20 (v3, v4) hoặc 16 (v2). */
+        /** @brief Số đặc trưng của nhánh pcap. @return 25 (v5), 20 (v3, v4) hoặc 16 (v2). */
         int F() const { return F_; }
         /** @brief Số giây trong cửa sổ của nhánh conntrack. @return 30. */
         int T_ct() const { return T_ct_; }
         /** @brief Số đặc trưng của nhánh conntrack. @return 7, hoặc 4 (v1). */
         int F_ct() const { return F_ct_; }
-        /** @brief Số lớp ở đầu ra. @return 5 (v3, v4) hoặc 4 (v2). */
+        /** @brief Số lớp ở đầu ra. @return 9 (v5), 5 (v3, v4) hoặc 4 (v2). */
         int num_classes() const { return C_; }
         /** @brief Mô hình có tensor int8 bên trong không. @return true nếu là bản int8. */
         bool is_quantized() const { return quantized_; }

@@ -32,7 +32,7 @@ void print_usage() {
         "  --model FILE          dùng model khác: .onnx, hoặc .tflite nếu build với ENGINE=tflite\n"
         "  --k N                 số giây tấn công liên tiếp để báo (mặc định 3)\n"
         "  --min-pps N           chỉ báo flood từ N gói/giây trở lên (mặc định 10, 0 = tắt); không áp dụng\n"
-        "                        cho quét mạng\n"
+        "                        cho quét mạng và dò mật khẩu\n"
         "\nMạng LAN khác mặc định:\n"
         "  --lan CIDR            mạng LAN (mặc định 192.168.1.0/24)\n"
         "  --router-ip IP        IP router (mặc định 192.168.1.1)\n"

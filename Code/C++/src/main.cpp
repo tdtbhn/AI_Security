@@ -1,16 +1,19 @@
-// iot_guard: phát hiện thiết bị IoT trong LAN đang flood ra ngoài (SYN / ICMP / UDP) hoặc quét mạng LAN.
+// iot_guard: phát hiện thiết bị IoT trong LAN đang flood ra ngoài (SYN / ICMP / UDP), quét mạng LAN hoặc dò mật khẩu.
 //
 // Đầu vào là file lấy từ router: pcap (tcpdump) và log conntrack (định dạng trong ct_log.h).
 //   iot_guard --model Model/holdout_float32.onnx --pcap capture/ --ct-log ct/ --follow
 //             --not-device <MAC router> --drop-mac <MAC máy điều khiển>
 //
-// Mỗi giây: đếm gói theo thiết bị -> 27 đặc trưng -> cửa sổ 10 s / 30 s -> mô hình -> luật k giây và min_pps.
+// Mỗi giây: đếm gói theo thiết bị -> 32 đặc trưng -> cửa sổ 10 s / 30 s -> mô hình -> luật k giây và min_pps.
+// Mô hình nhận được: v5 (25 đặc trưng pcap, 9 lớp), v3/v4 (20, 5 lớp), v1/v2 (16, 4 lớp).
 // Việc xử lý chạy trên 5 luồng pthread (pipeline.h); luồng chính chỉ chờ Ctrl+C và in thống kê.
 //
 // stdout: mỗi dòng một sự kiện cảnh báo
 //   2026-12-14T03:48:29Z BAT c4:2c:7b:14:3e:15 udp p=0.996
 //   2026-12-14T03:52:10Z TAT c4:2c:7b:14:3e:15
-// Đang cảnh báo mà đổi loại (ví dụ scan sang syn): thêm một dòng BAT với loại mới, không có TAT ở giữa.
+// Loại: syn, icmp, udp, ping_sweep, scan_syn, scan_connect, scan_udp, brute. Mô hình v3/v4 chỉ có một loại quét
+// là scan, và không có brute.
+// Đang cảnh báo mà đổi loại (ví dụ scan_syn sang syn): thêm một dòng BAT với loại mới, không có TAT ở giữa.
 // stderr: dòng khởi động, thống kê định kỳ (--stats), tổng kết và cảnh báo về dữ liệu đầu vào.
 #include <pthread.h>
 #include <signal.h>
@@ -50,7 +53,7 @@ void usage() {
         "  --stats S             follow: in thống kê mỗi S giây (mặc định 0 = tắt)\n"
         "  --k N                 số giây tấn công liên tiếp để bật cảnh báo (mặc định 3)\n"
         "  --min-pps N           chỉ bật cảnh báo khi flood từ N gói/giây trở lên (mặc định 10, 0 = tắt);\n"
-        "                        không áp dụng cho scan\n"
+        "                        không áp dụng cho quét mạng và dò mật khẩu\n"
         "  --lan CIDR            mạng LAN (mặc định 192.168.1.0/24)\n"
         "  --router-ip IP        IP router (mặc định 192.168.1.1)\n"
         "  --not-device MAC      MAC không phải thiết bị: router, máy điều khiển... (lặp lại được)\n"
@@ -108,6 +111,7 @@ std::string utc(int64_t sec) {
 
 // Chạy trên luồng output (T5): luồng duy nhất ghi stdout.
 struct Reporter {
+    int num_classes;
     uint64_t alarms = 0;
     void operator()(const SecondResult& r) {
         bool printed = false;
@@ -115,7 +119,7 @@ struct Reporter {
             if (p.alarm_start) {
                 ++alarms;
                 std::printf("%s BAT %s %s p=%.3f\n", utc(p.sec).c_str(), mac_to_string(p.mac).c_str(),
-                            kClassNames[p.cls], p.prob[p.cls]);
+                            class_name(p.cls, num_classes), p.prob[p.cls]);
                 printed = true;
             } else if (p.alarm_end) {
                 std::printf("%s TAT %s\n", utc(p.sec).c_str(), mac_to_string(p.mac).c_str());
@@ -141,12 +145,18 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "%s\n", err.c_str());
         return 1;
     }
-    // v3, v4: 20 đặc trưng pcap, 5 lớp. Mô hình v1/v2 (16 đặc trưng, 4 lớp, không có scan) vẫn chạy được.
-    const bool v3 = model->F() == kNumPcapFeatures && model->num_classes() == kNumClasses;
-    const bool v2 = model->F() == kNumPcapFeaturesV2 && model->num_classes() == kNumClassesV2;
+    // Nhận ra bản của mô hình từ số đặc trưng pcap và số lớp; bản cũ chỉ nhận các cột đầu.
+    auto is = [&model](int features, int classes) { return model->F() == features && model->num_classes() == classes; };
+    const bool v5 = is(kNumPcapFeatures, kNumClasses), v4 = is(kNumPcapFeaturesV4, kNumClassesV4);
+    const bool v2 = is(kNumPcapFeaturesV2, kNumClassesV2);
     const bool ct_ok = model->F_ct() == kNumCtFeatures || (v2 && model->F_ct() == kNumCtFeaturesV1);
-    if (!(v3 || v2) || !ct_ok) {
-        std::fprintf(stderr, "%s: số đặc trưng/lớp không khớp chương trình\n", o.model.c_str());
+    if (!(v5 || v4 || v2) || !ct_ok) {
+        std::fprintf(stderr,
+                     "%s: mô hình có %d đặc trưng pcap, %d đặc trưng conntrack, %d lớp, không khớp chương trình.\n"
+                     "Chạy được: v5 (%d, %d, %d lớp), v3/v4 (%d, %d, %d lớp), v2 (%d, %d, %d lớp), v1 (%d, %d, %d lớp)\n",
+                     o.model.c_str(), model->F(), model->F_ct(), model->num_classes(),
+                     kNumPcapFeatures, kNumCtFeatures, kNumClasses, kNumPcapFeaturesV4, kNumCtFeatures, kNumClassesV4,
+                     kNumPcapFeaturesV2, kNumCtFeatures, kNumClassesV2, kNumPcapFeaturesV2, kNumCtFeaturesV1, kNumClassesV2);
         return 1;
     }
 
@@ -158,7 +168,7 @@ int main(int argc, char** argv) {
     sigaddset(&sigs, SIGTERM);
     pthread_sigmask(SIG_BLOCK, &sigs, nullptr);
 
-    Reporter rep;
+    Reporter rep{model->num_classes()};
     Pipeline pl(o.pl, *model, [&rep](const SecondResult& r) { rep(r); });
     if (!pl.start(&err)) {
         std::fprintf(stderr, "%s\n", err.c_str());

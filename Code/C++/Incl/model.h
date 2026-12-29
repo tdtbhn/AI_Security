@@ -26,10 +26,10 @@ namespace iotguard
         virtual ~Model() = default;
 
         int T() const { return T_; }                     // 10
-        int F() const { return F_; }                     // 20 (v3, v4) hoặc 16 (v2)
+        int F() const { return F_; }                     // 25 (v5), 20 (v3, v4) hoặc 16 (v2)
         int T_ct() const { return T_ct_; }               // 30
         int F_ct() const { return F_ct_; }               // 7, hoặc 4 (v1)
-        int num_classes() const { return C_; }           // 5 (v3, v4) hoặc 4 (v2)
+        int num_classes() const { return C_; }           // 9 (v5), 5 (v3, v4) hoặc 4 (v2)
         bool is_quantized() const { return quantized_; } // có tensor int8 bên trong
         virtual const char *engine() const = 0;          // tên bộ chạy, để in ra
 
