@@ -41,7 +41,7 @@ public:
      * @param[in] out Hàm nhận kết quả từng giây, chạy trên luồng T5.
      * @note clock, model phải sống lâu hơn Pipeline.
      */
-    Pipeline(PipelineConfig cfg, const LiveClock& clock, TfliteModel& model, OutputFn out);
+    Pipeline(PipelineConfig cfg, const LiveClock& clock, Model& model, OutputFn out);
     /** @brief Yêu cầu dừng rồi chờ các luồng kết thúc. */
     ~Pipeline();
 
@@ -105,7 +105,7 @@ private:
 
     PipelineConfig cfg_;
     const LiveClock& clock_;
-    TfliteModel& model_;
+    Model& model_;
     OutputFn out_;
 
     InQueue q_in_;

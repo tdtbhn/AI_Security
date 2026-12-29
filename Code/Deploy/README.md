@@ -5,7 +5,7 @@ Chương trình C++ chạy trên router OpenWrt, theo dõi từng thiết bị t
 - **flood ra ngoài LAN** bằng gói SYN, ICMP hoặc UDP (thiết bị bị lợi dụng để tấn công máy khác);
 - **quét mạng LAN** (dò máy và cổng của các thiết bị khác).
 
-Chương trình tự bắt gói trên `br-lan` và đọc bảng conntrack của kernel, rồi đưa số liệu mỗi giây vào một mô hình TCN chạy bằng TensorFlow Lite. Nó chỉ báo ra màn hình, không tự chặn thiết bị.
+Chương trình tự bắt gói trên `br-lan` và đọc bảng conntrack của kernel, rồi đưa số liệu mỗi giây vào một mô hình TCN chạy bằng ONNX Runtime. Nó chỉ báo ra màn hình, không tự chặn thiết bị.
 
 ```text
 25/12 11:00:54  [GOM DỮ LIỆU]    theo dõi 9 thiết bị, 444 gói/giây
@@ -70,16 +70,17 @@ Với mỗi giây dữ liệu:
 Code/Deploy/
 ├── inc/            header (.h), có mô tả từng hàm
 ├── src/            mã nguồn (.cc); chương trình bắt đầu từ main.cc
-├── model/          mô hình .tflite (float32: v4, đang dùng; int8: v3) và quant_info.json (tên lớp, tên đặc trưng)
+├── model/          mô hình (.onnx: v4, đang dùng; .tflite: v4 float32, v3 int8) và quant_info.json (tên lớp, tên đặc trưng)
 ├── scripts/        build.sh, push.sh
-├── cmake/          cấu hình CMake để build TensorFlow Lite cho router
+├── cmake/          cấu hình CMake để build ONNX Runtime, TensorFlow Lite cho router
 ├── Makefile
 ├── build/          [sinh ra khi build] file .o và chương trình
-├── build-tflite/   [sinh ra khi build] thư viện TensorFlow Lite
-└── thirdparty/     [sinh ra khi build] mã nguồn TensorFlow v2.20.0, tự tải về
+├── build-onnx/     [sinh ra khi build] thư viện ONNX Runtime
+├── build-tflite/   [sinh ra khi build với ENGINE=tflite] thư viện TensorFlow Lite
+└── thirdparty/     [sinh ra khi build] mã nguồn ONNX Runtime v1.23.2 (và TensorFlow v2.20.0), tự tải về
 ```
 
-Ba thư mục cuối đã nằm trong `.gitignore` của repo.
+Bốn thư mục cuối đã nằm trong `.gitignore` của repo.
 
 ## 4. Các module
 
@@ -101,7 +102,7 @@ Mỗi module là một nhóm chức năng, gồm file `inc/<tên>.h` và file `s
 | [packet](inc/packet.h) | Kiểu dùng chung cho MAC, IPv4 và gói tin; lấy MAC, IP, cổng, cờ TCP... từ một frame Ethernet |
 | [conntrack](inc/conntrack.h) | Tính số gói UDP mới giữa hai lần chụp bảng conntrack, nhận ra luồng gần như chỉ gửi một chiều; tách log conntrack dạng văn bản |
 | [features](inc/features.h) | Đếm gói theo từng thiết bị, từng giây, rồi đổi các số đếm thành 27 đặc trưng |
-| [model](inc/model.h) | Nạp và chạy file `.tflite`. Mô hình float32 đã nằm sẵn trong chương trình |
+| [model](inc/model.h) | Nạp và chạy mô hình. Mỗi chương trình có một bộ chạy, chọn lúc build: [model_onnx.cc](src/model_onnx.cc) (mặc định) hoặc [model_tflite.cc](src/model_tflite.cc). Mô hình float32 đã nằm sẵn trong chương trình |
 | [detector](inc/detector.h) | Ghép cửa sổ, gọi mô hình và áp luật báo |
 
 ### Đường ống năm luồng
@@ -124,7 +125,7 @@ Mỗi module là một nhóm chức năng, gồm file `inc/<tên>.h` và file `s
 
 **Cần có trên máy build** (đã thử trên Ubuntu 26.04, cmake 4.2.3, g++ 15.2):
 
-- `make`, `git`, `g++` và `cmake` 3.16 trở lên;
+- `make`, `git`, `g++` và `cmake` 3.28 trở lên;
 - toolchain OpenWrt `aarch64_cortex-a53`, GCC 13.3.0, musl. Toolchain không nằm trong repo;
 - Internet và khoảng 2 GB đĩa cho lần build đầu.
 
@@ -135,19 +136,20 @@ export SDK_DIR=/đường/dẫn/staging_dir
 scripts/build.sh
 ```
 
-Lần đầu, script tự tải và build TensorFlow Lite, mất khoảng 5 phút. Những lần sau chỉ biên dịch file đã sửa. Kết quả là `build/iot_guard`, khoảng 5 MB. Chỉ cần chép một file này lên router vì mô hình đã nằm bên trong.
+Lần đầu, script tự tải và build ONNX Runtime, mất khoảng 15–30 phút. Máy ít RAM thì chạy trước `make onnx JOBS=4`, vì mỗi tiến trình biên dịch có thể cần tới 1,5 GB. Những lần sau chỉ biên dịch file đã sửa. Kết quả là `build/iot_guard`, khoảng 17 MB. Chỉ cần chép một file này lên router vì mô hình đã nằm bên trong.
 
 Muốn gọi `make` trực tiếp:
 
 | Lệnh | Kết quả |
 | --- | --- |
-| `make tflite` | Thư viện TensorFlow Lite. Các lệnh build khác tự gọi bước này nếu chưa có |
-| `make` | `build/iot_guard_debug`, chưa strip, khoảng 12 MB, giữ trên PC để gỡ lỗi |
+| `make onnx` | Thư viện ONNX Runtime. Các lệnh build khác tự gọi bước này nếu chưa có |
+| `make` | `build/iot_guard_debug`, chưa strip, khoảng 28 MB, giữ trên PC để gỡ lỗi |
 | `make strip` | `build/iot_guard`, bản chép lên router |
 | `make STATIC=1` | `build/iot_guard_static`, chưa strip, không cần thư viện nào của router |
-| `make clean` | Xóa kết quả build, giữ lại TensorFlow Lite |
+| `make clean` | Xóa kết quả build, giữ lại ONNX Runtime và TensorFlow Lite |
+| `make ENGINE=tflite strip` | `build/iot_guard_tflite`, khoảng 5 MB, chạy mô hình `.tflite` bằng TensorFlow Lite |
 
-Thêm `-j$(nproc)` để build nhanh hơn. Nếu đổi sang toolchain khác, hãy xóa `build/` và `build-tflite/` rồi build lại từ đầu.
+Thêm `-j$(nproc)` để build nhanh hơn. Nếu đổi sang toolchain khác, hãy xóa `build/`, `build-onnx/` và `build-tflite/` rồi build lại từ đầu.
 
 ## 6. Đẩy lên router và chạy
 
@@ -178,7 +180,7 @@ Hoặc khi đã đăng nhập SSH vào router:
 - **Router khởi động lại:** `/tmp` nằm trong RAM nên file mất, phải chạy lại `scripts/push.sh`. Chương trình chưa tự chạy cùng router.
 - **Quyền:** phải chạy bằng root để bắt gói.
 - **Bộ đếm conntrack phải bật.** Nếu đang tắt, chương trình dừng ngay và in lệnh cần chạy: `sysctl -w net.netfilter.nf_conntrack_acct=1`.
-- **Tài nguyên:** khoảng 15 MB RAM, đo khi theo dõi khoảng 10 thiết bị.
+- **Tài nguyên:** ước tính khoảng 60 MB RAM khi theo dõi khoảng 10 thiết bị, chưa đo trên router. Bản TFLite đo trên router khoảng 15 MB; chạy giả lập trên PC, bản ONNX dùng nhiều hơn khoảng 40–45 MB.
 
 ## 7. Đọc log
 
@@ -218,7 +220,7 @@ Không cần tùy chọn nào để chạy trực tiếp. Các tùy chọn hay d
 | `--iface TÊN` | `br-lan` | Interface để bắt gói |
 | `--lan CIDR` | `192.168.1.0/24` | Dải địa chỉ LAN |
 | `--router-ip IP` | `192.168.1.1` | IP của router. Phiên SSH vào địa chỉ này không được tính |
-| `--model FILE` | float32 có sẵn | Dùng mô hình khác |
+| `--model FILE` | float32 có sẵn | Dùng mô hình `.onnx` khác (bản TFLite: `.tflite`) |
 
 Router dùng dải địa chỉ khác thì phải đặt cả `--lan` và `--router-ip`. Xem mọi tùy chọn bằng `--help`.
 

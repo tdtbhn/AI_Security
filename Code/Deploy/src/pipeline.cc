@@ -9,7 +9,7 @@
 
 namespace iotguard {
 
-Pipeline::Pipeline(PipelineConfig cfg, const LiveClock& clock, TfliteModel& model, OutputFn out)
+Pipeline::Pipeline(PipelineConfig cfg, const LiveClock& clock, Model& model, OutputFn out)
     : cfg_(std::move(cfg)),
       clock_(clock),
       model_(model),
@@ -83,7 +83,7 @@ void Pipeline::infer() {
         SecondResult res;
         res.sec = r.sec;
         res.preds = det.process_second(r.sec, r.rows);
-        if (det.num_failures()) status_.set_error("TFLite lỗi ở giây " + std::to_string(r.sec));
+        if (det.num_failures()) status_.set_error("model lỗi ở giây " + std::to_string(r.sec));
         status_.windows.store(det.num_windows(), std::memory_order_relaxed);
         status_.batches.store(det.num_batches(), std::memory_order_relaxed);
         status_.infer_ms.store(det.total_infer_ms(), std::memory_order_relaxed);

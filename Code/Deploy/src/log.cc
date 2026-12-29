@@ -108,18 +108,18 @@ constexpr double kSlowSeconds = 6;
 StatusLog::StatusLog(const Options& o, const LiveClock& clock, const Pipeline& pl, AlarmPrinter& alarms,
                      bool quantized_model)
     : o_(o), clock_(clock), alarms_(alarms), t0_(mono_now()), last_stats_(t0_) {
-    const char* kind = quantized_model ? "int8" : "float32";
+    const std::string kind = std::string(quantized_model ? "int8" : "float32") + " (" + Model::engine() + ")";
     const std::string model = o.model.empty() ? "có sẵn trong chương trình" : o.model;
     if (o.pl.live()) {
         std::fprintf(stderr,
                      "Đang theo dõi mạng %s để tìm thiết bị tấn công. Nhấn Ctrl+C một lần để dừng.\n"
                      "Cần khoảng 30 giây gom dữ liệu rồi mới bắt đầu phát hiện.\n"
                      "Model %s: %s. Không theo dõi chính router (%s).\n\n",
-                     o.pl.iface.c_str(), kind, model.c_str(), mac_to_string(pl.own_mac()).c_str());
+                     o.pl.iface.c_str(), kind.c_str(), model.c_str(), mac_to_string(pl.own_mac()).c_str());
     } else {
         std::fprintf(stderr, "Đọc gói tin từ %s%s, conntrack: %s\nModel %s: %s\n\n", o.pl.pcap_path.c_str(),
                      o.pl.follow ? " (chờ dữ liệu mới)" : "",
-                     o.pl.ct_path.empty() ? "không có, đếm từ gói tin" : o.pl.ct_path.c_str(), kind, model.c_str());
+                     o.pl.ct_path.empty() ? "không có, đếm từ gói tin" : o.pl.ct_path.c_str(), kind.c_str(), model.c_str());
     }
 }
 

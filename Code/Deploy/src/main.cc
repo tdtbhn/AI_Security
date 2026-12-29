@@ -5,7 +5,7 @@
 // Hoặc đọc file lấy từ router: pcap (tcpdump) và log conntrack (định dạng ở CtLogParser, conntrack.h).
 //   iot_guard --pcap capture/ --ct-log ct/ --follow --not-device <MAC router> --drop-mac <MAC máy điều khiển>
 //
-// Mỗi giây: đếm gói theo thiết bị -> 27 đặc trưng -> cửa sổ 10 s / 30 s -> TFLite -> luật k giây và min_pps.
+// Mỗi giây: đếm gói theo thiết bị -> 27 đặc trưng -> cửa sổ 10 s / 30 s -> mô hình -> luật k giây và min_pps.
 // Việc xử lý chạy trên 5 luồng pthread (pipeline.h); luồng chính chỉ chờ Ctrl+C và in thống kê.
 //
 // stdout: sự kiện tấn công. stderr: các dòng trạng thái (log.h).
@@ -31,7 +31,7 @@ int main(int argc, char** argv) {
     }
 
     std::string err;
-    std::unique_ptr<TfliteModel> model = TfliteModel::load(o.model, o.model_opt, &err);
+    std::unique_ptr<Model> model = Model::load(o.model, o.model_opt, &err);
     if (!model) {
         std::fprintf(stderr, "%s\n", err.c_str());
         return 1;

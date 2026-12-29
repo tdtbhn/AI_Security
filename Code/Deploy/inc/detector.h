@@ -59,14 +59,14 @@ public:
      * @param[in,out] model Mô hình đã nạp và đã qua supports(); phải sống lâu hơn Detector.
      * @param[in] cfg Luật cảnh báo.
      */
-    Detector(TfliteModel& model, DetectorConfig cfg);
+    Detector(Model& model, DetectorConfig cfg);
 
     /**
-     * @brief Mô hình có đúng số đặc trưng và số lớp mà chương trình dùng không (v3, hoặc mô hình cũ v1/v2).
+     * @brief Mô hình có đúng số đặc trưng và số lớp mà chương trình dùng không (v3, v4, hoặc mô hình cũ v1/v2).
      * @param[in] model Mô hình đã nạp.
      * @return false nếu không dùng được với chương trình này.
      */
-    static bool supports(const TfliteModel& model);
+    static bool supports(const Model& model);
 
     /**
      * @brief Nhận mọi dòng của một giây đã đóng, chạy mô hình một lần cho mọi thiết bị đã đủ lịch sử.
@@ -107,7 +107,7 @@ private:
         int alarm_cls = 0;  ///< loại đang cảnh báo; 0 = không có cảnh báo
     };
 
-    TfliteModel& model_;
+    Model& model_;
     DetectorConfig cfg_;
     int L_;
     std::unordered_map<uint64_t, History> hist_;

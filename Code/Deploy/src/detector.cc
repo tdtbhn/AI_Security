@@ -9,12 +9,12 @@ namespace iotguard
 
     const char *const kClassNames[kNumClasses] = {"normal", "syn", "icmp", "udp", "scan"};
 
-    Detector::Detector(TfliteModel &model, DetectorConfig cfg)
+    Detector::Detector(Model &model, DetectorConfig cfg)
         : model_(model), cfg_(cfg), L_(std::max(model.T(), model.T_ct())) {}
 
-    bool Detector::supports(const TfliteModel &model)
+    bool Detector::supports(const Model &model)
     {
-        // v3: 20 đặc trưng pcap, 5 lớp. Mô hình v1/v2 (16 đặc trưng, 4 lớp, không có scan) vẫn chạy được.
+        // v3, v4: 20 đặc trưng pcap, 5 lớp. Mô hình v1/v2 (16 đặc trưng, 4 lớp, không có scan) vẫn chạy được.
         const bool v3 = model.F() == kNumPcapFeatures && model.num_classes() == kNumClasses;
         const bool v2 = model.F() == kNumPcapFeaturesV2 && model.num_classes() == kNumClassesV2;
         const bool ct_ok = model.F_ct() == kNumCtFeatures || (v2 && model.F_ct() == kNumCtFeaturesV1);

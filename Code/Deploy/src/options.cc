@@ -29,7 +29,7 @@ void print_usage() {
         "  --drop-mac MAC        bỏ qua máy này, ví dụ máy điều khiển thử nghiệm (lặp lại được)\n"
         "  --stats S             in trạng thái mỗi S giây (mặc định 10, 0 = chỉ in khi có tấn công)\n"
         "  --iface TÊN           theo dõi interface khác (mặc định br-lan)\n"
-        "  --model FILE.tflite   dùng model khác\n"
+        "  --model FILE          dùng model khác: .onnx, hoặc .tflite nếu build với ENGINE=tflite\n"
         "  --k N                 số giây tấn công liên tiếp để báo (mặc định 3)\n"
         "  --min-pps N           chỉ báo flood từ N gói/giây trở lên (mặc định 10, 0 = tắt); không áp dụng\n"
         "                        cho quét mạng\n"
@@ -48,8 +48,8 @@ void print_usage() {
         "\nÍt dùng:\n"
         "  --flow-state-ttl S    quên trạng thái luồng sau S giây im lặng (mặc định 600)\n"
         "  --device-idle S       ngừng theo dõi thiết bị im lặng quá S giây (mặc định 3600)\n"
-        "  --threads N           số luồng TFLite (mặc định 1)\n"
-        "  --no-xnnpack          không dùng delegate XNNPACK\n");
+        "  --threads N           số luồng chạy model (mặc định 1)\n"
+        "  --no-xnnpack          bản TFLite: không dùng delegate XNNPACK\n");
 }
 
 bool parse_args(int argc, char** argv, Options& o) {
