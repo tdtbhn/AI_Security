@@ -1,7 +1,9 @@
 // Mô hình TCN hai nhánh. Model::load() chọn bộ chạy theo đuôi file:
 //   *.onnx  -> ONNX Runtime    (model_onnx.cpp)
 //   còn lại -> TensorFlow Lite (model_tflite.cpp)
-// Lớp chuẩn hóa nằm sẵn trong mô hình, nên đầu vào là đặc trưng thô của compute_features().
+// predict() luôn nhận đặc trưng thô của compute_features(). Bản float32 có lớp chuẩn hóa nằm sẵn trong mô hình.
+// Bản int8 mới thì không: μ, σ ghi kèm trong file .tflite, model_tflite.cpp chuẩn hóa trước khi đưa vào mô hình.
+// File không kèm μ, σ (float32, int8 v3) được chạy thẳng trên đặc trưng thô.
 #pragma once
 
 #include <memory>

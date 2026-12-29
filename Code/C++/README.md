@@ -28,7 +28,7 @@ Không cần libpcap: chương trình tự đọc định dạng pcap.
 
 ### Chạy
 
-- **Mô hình** (thư mục `Model/`): 20 đặc trưng pcap, 7 đặc trưng conntrack, 5 lớp. Cả ba file có vào/ra là float32, và lớp chuẩn hóa nằm sẵn trong mô hình.
+- **Mô hình** (thư mục `Model/`): 20 đặc trưng pcap, 7 đặc trưng conntrack, 5 lớp. Cả ba file có vào/ra là float32, và lớp chuẩn hóa nằm sẵn trong mô hình. File int8 do `quantize_model.ipynb` tạo từ 29/12/2026 thì khác: μ, σ ghi kèm trong metadata của file `.tflite`, chương trình tự đọc và chuẩn hóa bằng float trước khi đưa vào mô hình.
 
   | File | Bản | Chạy bằng |
   |---|---|---|
@@ -296,7 +296,7 @@ Header nằm trong `Incl/`, phần cài đặt trong `src/`, mọi thứ trong n
 | `features.h/.cpp` | Bộ đếm theo (thiết bị, giây), theo dõi luồng, bảng đích LAN trong 60 giây, tính 27 đặc trưng; giây được đóng theo dòng thời gian của gói | `FeatureExtractor` (`on_packet`, `advance_to`, `flush`, `touch_device`), `SecondCounters`, `compute_features` |
 | `model.h/.cpp` | Giao diện chung của mô hình; `load` chọn bộ chạy theo đuôi file | `Model` (`load`, `predict`, `engine`), `ModelOptions` |
 | `model_onnx.cpp` | Chạy file `.onnx` bằng ONNX Runtime: tìm 2 đầu vào theo tên (`pcap`, `conntrack`), đọc và ghi thẳng vào bộ nhớ của `Detector` | `OnnxModel` |
-| `model_tflite.cpp` | Chạy file `.tflite` bằng TensorFlow Lite: tìm 2 đầu vào theo tên, đổi kích thước lô, tự lượng tử hóa nếu tensor là int8, tắt log INFO | `TfliteModel` |
+| `model_tflite.cpp` | Chạy file `.tflite` bằng TensorFlow Lite: tìm 2 đầu vào theo tên, đổi kích thước lô, chuẩn hóa đầu vào nếu file có kèm μ, σ, tự lượng tử hóa nếu tensor là int8, tắt log INFO | `TfliteModel`, `Norm` |
 | `detector.h/.cpp` | Lịch sử 30 giây của từng thiết bị, ghép cửa sổ, chạy mô hình theo lô, luật k giây, ngưỡng gói/giây và đổi loại cảnh báo | `Detector::process_second`, `Prediction`, `kClassNames` |
 | `pthread_util.h/.cpp` | Lớp bọc pthread kiểu RAII: `Mutex`, `LockGuard`, `CondVar` (chờ có hạn theo `CLOCK_MONOTONIC`), `Thread` (đặt tên luồng) | `mono_now`, `sleep_ms` |
 | `blocking_queue.h` | Hàng đợi có giới hạn giữa các luồng: `push` chờ khi đầy, `pop` có hạn chờ, `close` để kết thúc | `BlockingQueue<T>` |
