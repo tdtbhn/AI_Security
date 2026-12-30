@@ -1,0 +1,16 @@
+đoán,session_id,device_id,đợt báo nhầm
+dos,S6_peak_rep3_2026-12-03,laptop_02,13
+dos,S5_entertainment_rep2_2026-12-24,phone_05,9
+recon,S8_cameraevent_rep1_2026-12-28,phone_03,5
+dos,S4_wfh_rep1_2026-12-24,laptop_02,3
+dos,R2_recon_syn_gateway_01_to_camera_06_full_65k_low_rep1_2026-12-15,laptop_01,2
+dos,R4_recon_udp_camera_02_to_camera_05_top1000_stealth_rep1_2026-12-17,laptop_01,2
+dos,CL3_powercycle_rep1_2026-11-30,phone_03,1
+dos,R6_bruteforce_telnet_camera_02_to_camera_06_low_rep2_2026-12-18,unknown_db5510,1
+dos,R4_recon_udp_camera_04_to_gateway_01_full_65k_low_rep1_2026-12-13,laptop_01,1
+dos,R2_recon_syn_camera_04_to_gateway_01_full_65k_low_rep1_2026-12-12,laptop_01,1
+dos,R2_recon_syn_camera_04_to_gateway_01_top1000_stealth_rep1_2026-12-17,laptop_02,1
+dos,S6_peak_rep2_2026-12-02,phone_03,1
+dos,S4_wfh_rep1_2026-11-30,phone_01,1
+recon,R2_recon_syn_camera_02_to_camera_05_top1000_stealth_rep1_2026-12-16,laptop_01,1
+recon,S8_cameraevent_rep2_2026-12-28,phone_03,1

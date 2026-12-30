@@ -1,0 +1,8 @@
+tiêu chí,float32: giá trị,int8: giá trị,float32: đạt,int8: đạt
+"macro-F1, fold thấp nhất",0.9958,0.9963,True,True
+"máy tấn công có báo động, recon",45/45,45/45,True,True
+"máy tấn công có báo động, bruteforce",4/4,4/4,True,True
+"máy tấn công có báo động, dos",48/48,48/48,True,True
+"đợt báo nhầm mỗi 100 giờ, camera và gateway",0.00,0.00,True,True
+"phát hiện syn, máy tấn công không gửi RST, payload 1000 byte",100.0%,100.0%,True,True
+"phát hiện icmp, server trả lời hết, payload 1000 byte",100.0%,100.0%,True,True

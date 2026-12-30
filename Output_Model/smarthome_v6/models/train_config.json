@@ -1,0 +1,92 @@
+{
+  "arch": "tcn",
+  "classes": [
+    "normal",
+    "recon",
+    "bruteforce",
+    "dos"
+  ],
+  "attacks": [
+    "normal",
+    "syn",
+    "icmp",
+    "ping_sweep",
+    "scan_syn",
+    "scan_connect",
+    "brute"
+  ],
+  "features": [
+    "pkts_out",
+    "bytes_out",
+    "pkts_in",
+    "avg_size_out",
+    "syn_out",
+    "syn_share",
+    "rst_share",
+    "synack_per_syn",
+    "icmp_echo_out",
+    "echo_share",
+    "reply_per_echo",
+    "top1_share",
+    "n_dst_ip",
+    "newflow_share",
+    "lan_targets",
+    "lan_refused",
+    "lan_refused_share",
+    "lan_arp",
+    "lan_raw_syn",
+    "login_same",
+    "login_all"
+  ],
+  "T": 10,
+  "filters": 32,
+  "batch": 256,
+  "lr": 0.0003,
+  "seed": 42,
+  "best_epochs": {
+    "cv0": 11,
+    "cv1": 15,
+    "cv2": 16,
+    "cv3": 7
+  },
+  "final_epochs": 13,
+  "augment": {
+    "P_SLOW": 0.5,
+    "RATE_MAX_DIV": 16,
+    "RATE_MIN": 5,
+    "P_ONSET": 0.15,
+    "ONSET_MIN": 2,
+    "P_LAN": 0.5,
+    "P_SCALE": 0.5,
+    "SCAN_FASTER": 30,
+    "SCAN_FLOOR": 5,
+    "ARP_FLOOR": 12,
+    "P_SCAN_BG": 0.5,
+    "P_SCAN_LOGIN": 0.3,
+    "SCAN_LOGIN_MAX": 100,
+    "P_BRUTE_BG": 0.5,
+    "P_BRUTE_RATE": 0.6,
+    "BRUTE_FASTER": 200,
+    "BRUTE_MIN": 4,
+    "P_LOGIN": 0.03,
+    "P_SIZE": 0.6,
+    "P_FRAG": 0.25,
+    "MAX_PAYLOAD": 65000,
+    "MAX_FRAG_PPS": 10000,
+    "P_SERVER": 0.5,
+    "P_NO_RST": 0.3,
+    "P_REUSE": 0.4,
+    "P_UPLOAD": 0.25,
+    "UPLOAD_PPS": [
+      20,
+      3000
+    ],
+    "UPLOAD_SIZE": [
+      500,
+      1514
+    ],
+    "MIN_FLOOD": 3,
+    "N_VAL_UPLOAD": 5000,
+    "N_VAL_LOGIN": 2000
+  }
+}

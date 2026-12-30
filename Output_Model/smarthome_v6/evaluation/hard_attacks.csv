@@ -1,0 +1,37 @@
+kiểu,tình huống,đúng lớp (float32),bị báo là tấn công (float32),đúng lớp (int8),bị báo là tấn công (int8)
+syn,như đã thu,1.0,1.0,1.0,1.0
+syn,chậm 4 lần,1.0,1.0,1.0,1.0
+syn,chậm 16 lần,0.998375,0.998375,0.99875,0.99875
+syn,chậm 32 lần,0.895875,0.895875,0.914,0.914
+syn,payload 300 byte,1.0,1.0,1.0,1.0
+syn,payload 1400 byte,1.0,1.0,1.0,1.0
+syn,payload 20000 byte,1.0,1.0,1.0,1.0
+syn,"server trả lời hết, payload 1000 byte",1.0,1.0,1.0,1.0
+syn,"máy tấn công không gửi RST, payload 1000 byte",1.0,1.0,1.0,1.0
+icmp,như đã thu,1.0,1.0,1.0,1.0
+icmp,chậm 4 lần,1.0,1.0,1.0,1.0
+icmp,chậm 16 lần,0.9825,0.9825,0.984625,0.984625
+icmp,chậm 32 lần,0.536875,0.536875,0.53725,0.53725
+icmp,payload 300 byte,1.0,1.0,1.0,1.0
+icmp,payload 1400 byte,1.0,1.0,1.0,1.0
+icmp,payload 20000 byte,1.0,1.0,1.0,1.0
+icmp,"server trả lời hết, payload 1000 byte",1.0,1.0,1.0,1.0
+ping_sweep,như đã thu,1.0,1.0,1.0,1.0
+ping_sweep,tốc độ × 0.5,0.9681467181467182,0.9681467181467182,0.9691119691119691,0.9691119691119691
+ping_sweep,tốc độ × 10,1.0,1.0,1.0,1.0
+ping_sweep,tốc độ × 100,1.0,1.0,1.0,1.0
+scan_syn,như đã thu,1.0,1.0,1.0,1.0
+scan_syn,tốc độ × 0.5,0.999625,0.99975,0.999625,0.99975
+scan_syn,tốc độ × 10,1.0,1.0,1.0,1.0
+scan_syn,tốc độ × 100,1.0,1.0,1.0,1.0
+scan_syn,"tốc độ × 10, đích im lặng",0.9995,0.9995,0.99875,0.99875
+scan_connect,như đã thu,1.0,1.0,1.0,1.0
+scan_connect,tốc độ × 0.5,0.999625,0.999625,0.999625,0.999625
+scan_connect,tốc độ × 10,1.0,1.0,1.0,1.0
+scan_connect,tốc độ × 100,1.0,1.0,1.0,1.0
+scan_connect,"tốc độ × 10, đích im lặng",0.033625,0.04025,0.033375,0.03925
+brute,2 lần thử trong 10 phút,0.0,0.0,0.0,0.0
+brute,4 lần thử trong 10 phút,0.9850657108721624,0.9850657108721624,0.9584826762246117,0.9584826762246117
+brute,8 lần thử trong 10 phút,1.0,1.0,1.0,1.0
+brute,20 lần thử trong 10 phút,1.0,1.0,1.0,1.0
+brute,200 lần thử trong 10 phút,1.0,1.0,1.0,1.0
