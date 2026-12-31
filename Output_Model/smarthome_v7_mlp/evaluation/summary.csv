@@ -1,0 +1,11 @@
+tiêu chí,float32: giá trị,int8: giá trị,float32: đạt,int8: đạt
+"macro-F1, trung bình 4 fold",0.9966,0.9971,False,False
+"macro-F1, fold thấp nhất",0.9894,0.9914,True,True
+"máy tấn công có báo động, recon",44/44,44/44,True,True
+"máy tấn công có báo động, bruteforce",4/4,4/4,True,True
+"máy tấn công có báo động, dos",48/48,48/48,True,True
+"đợt báo nhầm mỗi 100 giờ, camera và gateway",0.00,0.00,True,True
+"phát hiện flood phát lại vào LAN, syn",99.8%,99.8%,True,True
+"phát hiện flood phát lại vào LAN, icmp",100.0%,100.0%,True,True
+"phát hiện flood đã biến đổi, syn",92.4%,92.4%,True,True
+"phát hiện flood đã biến đổi, icmp",92.5%,92.5%,True,True
