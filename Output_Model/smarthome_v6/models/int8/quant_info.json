@@ -21,10 +21,9 @@
     "n_dst_ip",
     "newflow_share",
     "lan_targets",
-    "lan_refused",
-    "lan_refused_share",
     "lan_arp",
-    "lan_raw_syn",
+    "lan_syn_open",
+    "lan_echo_out",
     "login_same",
     "login_all"
   ],
@@ -37,7 +36,7 @@
     "final": 2000
   },
   "input_quantization": {
-    "scale": 0.07214590162038803,
+    "scale": 0.07273942232131958,
     "zero_point": -115
   },
   "ops": {
@@ -62,12 +61,12 @@
     "SOFTMAX": 1
   },
   "sizes_kb": {
-    "keras": 211.7,
-    "float32 tflite": 56.6,
-    "int8 tflite": 35.1
+    "keras": 210.1,
+    "float32 tflite": 56.1,
+    "int8 tflite": 34.9
   },
   "latency_us_1thread": {
-    "float32 tflite": 16.3,
-    "int8 tflite": 37.8
+    "float32 tflite": 16.1,
+    "int8 tflite": 37.1
   }
 }

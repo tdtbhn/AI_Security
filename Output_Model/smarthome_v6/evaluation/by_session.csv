@@ -1,8 +1,8 @@
 attack,session_id,device_id,cửa_sổ,đúng lớp,bị báo là tấn công,trễ (s)
-brute,R6_bruteforce_telnet_camera_02_to_camera_05_stealth_rep3_2026-12-18,camera_02,1538,0.9980494148244473,0.9980494148244473,4.0
-brute,R6_bruteforce_telnet_camera_02_to_camera_06_low_rep1_2026-12-18,camera_02,597,0.998324958123953,0.998324958123953,3.0
-brute,R6_bruteforce_telnet_camera_02_to_camera_06_low_rep2_2026-12-18,camera_02,1192,0.9991610738255033,0.9991610738255033,3.0
-brute,R6_bruteforce_telnet_gateway_01_to_camera_06_low_rep1_2026-12-24,gateway_14,3369,0.9991095280498664,0.9991095280498664,4.0
+brute,R6_bruteforce_telnet_camera_02_to_camera_05_stealth_rep3_2026-12-18,camera_02,1538,0.9986996098829649,0.9986996098829649,2.0
+brute,R6_bruteforce_telnet_camera_02_to_camera_06_low_rep1_2026-12-18,camera_02,597,1.0,1.0,2.0
+brute,R6_bruteforce_telnet_camera_02_to_camera_06_low_rep2_2026-12-18,camera_02,1192,1.0,1.0,2.0
+brute,R6_bruteforce_telnet_gateway_01_to_camera_06_low_rep1_2026-12-24,gateway_14,3369,1.0,1.0,2.0
 icmp,A2_dos_icmp_camera_rep1_2026-12-14,camera_04,566,1.0,1.0,12.0
 icmp,A2_dos_icmp_camera_rep2_2026-12-07,camera_02,1189,1.0,1.0,12.0
 icmp,A2_dos_icmp_camera_rep2_2026-12-21,camera_02,1017,1.0,1.0,3.0
@@ -31,7 +31,7 @@ icmp,A5_ddos_icmp_rep2_2026-12-21,camera_05,1061,1.0,1.0,3.0
 icmp,A5_ddos_icmp_rep2_2026-12-21,camera_06,1062,1.0,1.0,3.0
 icmp,A5_ddos_icmp_rep2_2026-12-21,gateway_14,1062,1.0,1.0,3.0
 ping_sweep,R1_recon_icmp_camera_02_low_rep1_2026-12-13,camera_02,156,1.0,1.0,2.0
-ping_sweep,R1_recon_icmp_gateway_01_low_rep1_2026-12-14,gateway_14,139,1.0,1.0,2.0
+ping_sweep,R1_recon_icmp_gateway_01_low_rep1_2026-12-14,gateway_14,139,0.9784172661870504,0.9784172661870504,5.0
 ping_sweep,R1_recon_icmp_gateway_01_stealth_rep1_2026-12-14,gateway_14,741,1.0,1.0,2.0
 scan_connect,R3_recon_connect_camera_02_to_camera_05_custom_stealth_rep1_2026-12-16,camera_02,90,1.0,1.0,2.0
 scan_connect,R3_recon_connect_camera_02_to_camera_05_top1000_stealth_rep1_2026-12-16,camera_02,1570,1.0,1.0,2.0
@@ -66,7 +66,7 @@ scan_syn,R2_recon_syn_camera_04_to_gateway_01_top1000_low_rep1_2026-12-12,camera
 scan_syn,R2_recon_syn_camera_04_to_gateway_01_top1000_stealth_rep1_2026-12-17,camera_04,7114,1.0,1.0,2.0
 scan_syn,R2_recon_syn_camera_04_to_gateway_01_top100_low_rep1_2026-12-16,camera_04,495,1.0,1.0,2.0
 scan_syn,R2_recon_syn_camera_04_to_gateway_01_top100_stealth_rep1_2026-12-16,camera_04,527,1.0,1.0,2.0
-scan_syn,R2_recon_syn_camera_05_to_camera_02_top100_low_rep1_2026-12-11,camera_05,109,1.0,1.0,2.0
+scan_syn,R2_recon_syn_camera_05_to_camera_02_top100_low_rep1_2026-12-11,camera_05,109,0.8532110091743119,0.8532110091743119,2.0
 scan_syn,R2_recon_syn_gateway_01_to_camera_06_custom_low_rep1_2026-12-14,gateway_14,24,1.0,1.0,9.0
 scan_syn,R2_recon_syn_gateway_01_to_camera_06_custom_stealth_rep1_2026-12-14,gateway_14,106,1.0,1.0,2.0
 scan_syn,R2_recon_syn_gateway_01_to_camera_06_full_65k_low_rep1_2026-12-15,gateway_14,32384,1.0,1.0,2.0

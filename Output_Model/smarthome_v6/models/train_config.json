@@ -13,7 +13,9 @@
     "ping_sweep",
     "scan_syn",
     "scan_connect",
-    "brute"
+    "brute",
+    "syn_lan",
+    "icmp_lan"
   ],
   "features": [
     "pkts_out",
@@ -31,10 +33,9 @@
     "n_dst_ip",
     "newflow_share",
     "lan_targets",
-    "lan_refused",
-    "lan_refused_share",
     "lan_arp",
-    "lan_raw_syn",
+    "lan_syn_open",
+    "lan_echo_out",
     "login_same",
     "login_all"
   ],
@@ -44,12 +45,12 @@
   "lr": 0.0003,
   "seed": 42,
   "best_epochs": {
-    "cv0": 11,
-    "cv1": 15,
-    "cv2": 16,
-    "cv3": 7
+    "cv0": 6,
+    "cv1": 17,
+    "cv2": 14,
+    "cv3": 14
   },
-  "final_epochs": 13,
+  "final_epochs": 14,
   "augment": {
     "P_SLOW": 0.5,
     "RATE_MAX_DIV": 16,
