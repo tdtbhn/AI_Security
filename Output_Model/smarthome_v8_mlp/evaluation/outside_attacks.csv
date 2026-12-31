@@ -1,0 +1,6 @@
+attack,số file,có trong tập train,có báo động (float32),có báo động (int8),đúng lớp (float32),đúng lớp (int8)
+ping_sweep,8,True,7,7,0.875,0.875
+scan_syn,397,False,397,397,1.0,1.0
+scan_connect,29,False,29,29,1.0,1.0
+brute,246,False,246,246,1.0,1.0
+scan_flag,106,True,106,106,1.0,1.0

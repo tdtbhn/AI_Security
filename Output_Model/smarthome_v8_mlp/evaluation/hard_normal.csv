@@ -1,0 +1,6 @@
+tình huống,số cửa sổ,"bị báo nhầm (float32, dự đoán thô)",bị báo nhầm (float32),"bị báo nhầm (int8, dự đoán thô)",bị báo nhầm (int8)
+mọi cửa sổ Normal,256485,1.1696590443885607e-05,0.0,7.797726962590404e-06,0.0
+cửa sổ đóng trước 10 giây vì đủ 50 gói (gửi nhanh),10070,0.0,0.0,0.0,0.0
+có kết nối tới từ 2 đích trong LAN,1257,0.0,0.0,0.0,0.0
+có SYN chưa bắt tay xong trong LAN,300,0.0,0.0,0.0,0.0
+có kết nối đăng nhập trong 10 phút,232,0.01293103448275862,0.0,0.008620689655172414,0.0
